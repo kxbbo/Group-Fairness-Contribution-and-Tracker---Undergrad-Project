@@ -900,12 +900,14 @@ namespace Illuminate\Http {
     class UploadedFile {
         public string $name;
         public string $tmpPath;
+        public string $mimeType;
         public int $size;
         public int $error;
 
         public function __construct(array $file) {
             $this->name = $file['name'];
             $this->tmpPath = $file['tmp_name'];
+            $this->mimeType = $file['type'] ?? 'application/octet-stream';
             $this->size = $file['size'];
             $this->error = $file['error'];
         }
@@ -928,6 +930,21 @@ namespace Illuminate\Http {
 
         public function getRealPath(): string {
             return $this->tmpPath;
+        }
+
+        public function getClientMimeType(): string {
+            return $this->mimeType;
+        }
+
+        public function move(string $directory, ?string $name = null): string {
+            $targetName = $name ?: $this->name;
+            $destination = rtrim($directory, '/\\') . DIRECTORY_SEPARATOR . $targetName;
+            if (!move_uploaded_file($this->tmpPath, $destination)) {
+                if (!@rename($this->tmpPath, $destination)) {
+                    throw new \RuntimeException("Failed to move uploaded file to {$destination}");
+                }
+            }
+            return $destination;
         }
     }
 
@@ -1192,6 +1209,12 @@ function fairshare_route(string $name, $params = []): string {
         case 'tasks.updateStatus': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/status';
         case 'tasks.destroy': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '');
 
+        // F7 Peer Verification
+        case 'verifications.teams': return $base . '/verifications';
+        case 'verifications.index': return $base . '/verifications/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '');
+        case 'verifications.verify': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/verify';
+        case 'verifications.return': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/return';
+
         // F11 Evidence
         case 'evidence.tasks': return $base . '/evidence/tasks';
         case 'evidence.index': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '');
@@ -1411,7 +1434,7 @@ function handleStandaloneRequest(): void {
     $path = '/' . trim($path, '/');
 
     // CSRF Check for mutating requests
-    if (in_array($method, ['POST', 'PUT', 'DELETE'])) {
+    if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'])) {
         $token = $_POST['_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
         if (!$token || $token !== $_SESSION['_token']) {
             http_response_code(419);
@@ -1479,7 +1502,7 @@ function handleStandaloneRequest(): void {
             return;
         }
 
-        if (preg_match('#^/tasks/(\d+)/status$#', $path, $m) && $method === 'POST') {
+        if (preg_match('#^/tasks/(\d+)/status$#', $path, $m) && in_array($method, ['POST', 'PATCH'])) {
             $taskId = (int) $m[1];
             $c = new \App\Http\Controllers\TaskController();
             $c->updateStatus($request, $taskId)->send();
@@ -1620,6 +1643,34 @@ function handleStandaloneRequest(): void {
             $roundId = (int) $m[1];
             $c = new \App\Http\Controllers\PeerRatingController();
             $c->toggleStatus($request, $roundId)->send();
+            return;
+        }
+
+        // 6. F7 Peer-Verified Completion
+        if ($path === '/verifications' && $method === 'GET') {
+            $c = new \App\Http\Controllers\TaskVerificationController();
+            echo $c->teams()->render();
+            return;
+        }
+
+        if (preg_match('#^/verifications/(\d+)$#', $path, $m) && $method === 'GET') {
+            $teamId = (int) $m[1];
+            $c = new \App\Http\Controllers\TaskVerificationController();
+            echo $c->index($teamId)->render();
+            return;
+        }
+
+        if (preg_match('#^/tasks/(\d+)/verify$#', $path, $m) && $method === 'POST') {
+            $taskId = (int) $m[1];
+            $c = new \App\Http\Controllers\TaskVerificationController();
+            $c->verify($request, $taskId)->send();
+            return;
+        }
+
+        if (preg_match('#^/tasks/(\d+)/return$#', $path, $m) && $method === 'POST') {
+            $taskId = (int) $m[1];
+            $c = new \App\Http\Controllers\TaskVerificationController();
+            $c->returnTask($request, $taskId)->send();
             return;
         }
         http_response_code(404);

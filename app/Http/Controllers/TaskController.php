@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Task;
+use App\Models\TaskVerification;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -59,9 +60,9 @@ class TaskController extends Controller
             $members->push($team->leader);
         }
 
-        // Summary metrics
+        // Summary metrics (only peer-verified tasks count toward completed weight / fairness score)
         $totalWeight = $tasks->sum('difficulty_weight');
-        $completedWeight = $tasks->where('status', Task::STATUS_DONE)->sum('difficulty_weight');
+        $completedWeight = $tasks->filter(fn ($t) => $t->isVerified())->sum('difficulty_weight');
         $progressPercent = $totalWeight > 0 ? round(($completedWeight / $totalWeight) * 100, 1) : 0;
 
         return view('tasks.board', compact(
@@ -171,7 +172,7 @@ class TaskController extends Controller
      */
     public function updateStatus(Request $request, int $id): RedirectResponse
     {
-        $task = Task::with('assignee', 'team')->findOrFail($id);
+        $task = Task::with('assignee', 'team', 'evidenceFiles')->findOrFail($id);
 
         $request->validate([
             'status' => ['required', 'string', 'in:to_do,in_progress,in_review,done'],
@@ -179,7 +180,14 @@ class TaskController extends Controller
         ]);
 
         $targetStatus = $request->input('status');
-        $activeUserId = session('active_user_id');
+        $activeUserId = session('active_user_id') ? (int) session('active_user_id') : null;
+
+        // F7: A return reason is mandatory when returning from In Review to In Progress
+        $returnReason = trim((string) $request->input('return_reason', ''));
+        if ($targetStatus === Task::STATUS_IN_PROGRESS && $task->status === Task::STATUS_IN_REVIEW && $returnReason === '') {
+            return redirect()->route('tasks.index', $task->team_id)
+                ->with('error', 'A return reason is mandatory when returning a task for revisions.');
+        }
 
         // Check rule enforcement
         $transitionCheck = $task->canTransitionTo($targetStatus, $activeUserId);
@@ -188,18 +196,19 @@ class TaskController extends Controller
                 ->with('error', $transitionCheck['message']);
         }
 
+        $previousStatus = $task->status;
         $updates = ['status' => $targetStatus];
 
         // If moving to Done: recorded as verified by the active reviewer
         if ($targetStatus === Task::STATUS_DONE) {
             $updates['verified_by'] = $activeUserId;
-            $updates['verified_at'] = now();
+            $updates['verified_at'] = date('Y-m-d H:i:s');
             $updates['return_reason'] = null;
         }
 
-        // If returned to In Progress from In Review: capture reason if provided
-        if ($targetStatus === Task::STATUS_IN_PROGRESS && $task->status === Task::STATUS_IN_REVIEW) {
-            $updates['return_reason'] = $request->input('return_reason') ?: 'Task returned by reviewer for revisions.';
+        // If returned to In Progress from In Review: capture mandatory reason
+        if ($targetStatus === Task::STATUS_IN_PROGRESS && $previousStatus === Task::STATUS_IN_REVIEW) {
+            $updates['return_reason'] = $returnReason;
             $updates['verified_by'] = null;
             $updates['verified_at'] = null;
         }
@@ -211,6 +220,13 @@ class TaskController extends Controller
         }
 
         $task->update($updates);
+
+        // F7: Record verification or return in task_verifications audit log
+        if ($targetStatus === Task::STATUS_DONE && $activeUserId !== null) {
+            $task->recordVerification($activeUserId, TaskVerification::ACTION_VERIFIED, 'Verified from Kanban task board.');
+        } elseif ($targetStatus === Task::STATUS_IN_PROGRESS && $previousStatus === Task::STATUS_IN_REVIEW && $activeUserId !== null) {
+            $task->recordVerification($activeUserId, TaskVerification::ACTION_RETURNED, $returnReason);
+        }
 
         $statusLabel = Task::STATUSES[$targetStatus];
         return redirect()->route('tasks.index', $task->team_id)

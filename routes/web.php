@@ -4,6 +4,7 @@ use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\PeerRatingController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskVerificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -48,6 +49,12 @@ Route::get('/tasks/{id}/edit', [TaskController::class, 'edit'])->name('tasks.edi
 Route::put('/tasks/{id}', [TaskController::class, 'update'])->name('tasks.update');
 Route::patch('/tasks/{id}/status', [TaskController::class, 'updateStatus'])->name('tasks.updateStatus');
 Route::delete('/tasks/{id}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+
+// Feature 7: Peer-Verified Completion
+Route::get('/verifications', [TaskVerificationController::class, 'teams'])->name('verifications.teams');
+Route::get('/teams/{teamId}/verifications', [TaskVerificationController::class, 'index'])->name('verifications.index');
+Route::post('/tasks/{id}/verify', [TaskVerificationController::class, 'verify'])->name('verifications.verify');
+Route::post('/tasks/{id}/return', [TaskVerificationController::class, 'returnTask'])->name('verifications.return');
 
 // Feature 16: Anonymous Peer Evaluation Rounds (Member 4)
 Route::prefix('evaluations')->name('evaluations.')->group(function () {

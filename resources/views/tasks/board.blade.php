@@ -30,6 +30,9 @@
                 <a href="{{ route('tasks.create', $team->id) }}" class="btn btn-primary">
                     + Add New Task
                 </a>
+                <a href="{{ route('verifications.index', $team->id) }}" class="btn btn-outline-success">
+                    Peer Verification (F7)
+                </a>
                 <a href="{{ route('evidence.tasks') }}" class="btn btn-outline-secondary">
                     Evidence Vault (F11)
                 </a>
@@ -222,16 +225,23 @@
 
                                 <!-- Column 3: IN REVIEW transitions (Peer Verification) -->
                                 @if($task->status === \App\Models\Task::STATUS_IN_REVIEW)
+                                    @php $hasEvidence = $task->evidenceFiles->count() > 0; @endphp
                                     <div class="d-flex flex-column gap-1">
                                         @if($canVerify)
-                                            <form method="POST" action="{{ route('tasks.updateStatus', $task->id) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <input type="hidden" name="status" value="done">
-                                                <button type="submit" class="btn btn-sm btn-success w-100">
-                                                    ✓ Verify &amp; Mark Done
+                                            @if($hasEvidence)
+                                                <form method="POST" action="{{ route('tasks.updateStatus', $task->id) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="status" value="done">
+                                                    <button type="submit" class="btn btn-sm btn-success w-100">
+                                                        ✓ Verify &amp; Mark Done
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <button class="btn btn-sm btn-outline-danger w-100" disabled title="F7: A task without attached evidence cannot be verified.">
+                                                    🚫 Evidence Required to Verify
                                                 </button>
-                                            </form>
+                                            @endif
                                             <!-- Return to In Progress with Reason -->
                                             <button type="button" class="btn btn-sm btn-outline-danger w-100 mt-1" data-bs-toggle="modal" data-bs-target="#returnModal{{ $task->id }}">
                                                 &larr; Return for Revisions
