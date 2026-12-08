@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\PeerRatingController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskVerificationController;
+use App\Http\Controllers\TimeLogController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -65,4 +67,16 @@ Route::prefix('evaluations')->name('evaluations.')->group(function () {
     Route::post('/{roundId}/status', [PeerRatingController::class, 'toggleStatus'])->name('toggleStatus');
     Route::post('/rounds', [PeerRatingController::class, 'storeRound'])->name('storeRound');
     Route::post('/reset-demo', [PeerRatingController::class, 'resetDemoRatings'])->name('resetDemo');
+});
+
+Route::get('/login', [AuthController::class, 'create'])->name('login');
+Route::post('/login', [AuthController::class, 'store'])->name('login.store');
+Route::post('/logout', [AuthController::class, 'destroy'])->middleware('auth')->name('logout');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/time-logs', [TimeLogController::class, 'index'])->name('time-logs.index');
+    Route::get('/time-logs/create', [TimeLogController::class, 'create'])->name('time-logs.create');
+    Route::post('/time-logs', [TimeLogController::class, 'store'])->name('time-logs.store');
+    Route::post('/time-logs/{timeLog}/approve', [TimeLogController::class, 'approve'])
+        ->name('time-logs.approve');
 });
