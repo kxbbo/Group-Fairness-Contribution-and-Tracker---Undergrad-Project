@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('time_logs')) {
+            return;
+        }
+
         Schema::create('time_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -22,6 +26,9 @@ return new class extends Migration
             $table->boolean('has_evidence')->default(false);
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->dateTime('approved_at')->nullable();
+            $table->boolean('plausibility_flag')->default(false);
+            $table->string('plausibility_reason')->nullable();
             $table->timestamps();
         });
     }

@@ -56,6 +56,7 @@
                 <li class="nav-item"><a class="nav-link" href="{{ route('tasks.teams') }}"><strong>F6: Task Board</strong></a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('verifications.teams') }}"><strong>F7: Peer Verification</strong></a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('evidence.tasks') }}"><strong>F11: Evidence Vault</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('time-logs.index') }}"><strong>F12: Time Logs</strong></a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('evaluations.index') }}"><strong>F16: Peer Evaluations</strong></a></li>
             </ul>
 

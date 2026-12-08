@@ -1159,6 +1159,19 @@ function session($key = null, $default = null) {
     return $_SESSION[$key] ?? $default;
 }
 
+function auth() {
+    return new class {
+        public function id() {
+            return $_SESSION['active_user_id'] ?? 1;
+        }
+
+        public function user() {
+            $id = $this->id();
+            return \App\Models\User::find($id);
+        }
+    };
+}
+
 function old($key, $default = null) {
     return $_SESSION['old_input'][$key] ?? $default;
 }
@@ -1222,6 +1235,12 @@ function fairshare_route(string $name, $params = []): string {
         case 'evidence.store': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '');
         case 'evidence.destroy': return $base . '/evidence/' . ($params['id'] ?? $params[0] ?? '') . '/' . ($params['taskId'] ?? $params[1] ?? '');
         case 'evidence.download': return $base . '/evidence/' . ($params['id'] ?? $params[0] ?? '') . '/' . ($params['taskId'] ?? $params[1] ?? '') . '/download';
+
+        // F12 Time Logging
+        case 'time-logs.index': return $base . '/time-logs';
+        case 'time-logs.create': return $base . '/time-logs/create';
+        case 'time-logs.store': return $base . '/time-logs';
+        case 'time-logs.approve': return $base . '/time-logs/' . ($params['timeLog'] ?? $params['id'] ?? $params[0] ?? '') . '/approve';
         // F1 Courses
         case 'courses.index': return $base . '/courses';
         case 'courses.create': return $base . '/courses/create';
@@ -1558,6 +1577,33 @@ function handleStandaloneRequest(): void {
             if ($res instanceof BinaryFileResponse) {
                 $res->send();
             }
+            return;
+        }
+
+        // 5. F12 Time Logging
+        if ($path === '/time-logs' && $method === 'GET') {
+            $c = new \App\Http\Controllers\TimeLogController();
+            echo $c->index()->render();
+            return;
+        }
+
+        if ($path === '/time-logs/create' && $method === 'GET') {
+            $c = new \App\Http\Controllers\TimeLogController();
+            echo $c->create()->render();
+            return;
+        }
+
+        if ($path === '/time-logs' && $method === 'POST') {
+            $c = new \App\Http\Controllers\TimeLogController();
+            $c->store($request)->send();
+            return;
+        }
+
+        if (preg_match('#^/time-logs/(\d+)/approve$#', $path, $m) && $method === 'POST') {
+            $timeLogId = (int) $m[1];
+            $timeLog = \App\Models\TimeLog::findOrFail($timeLogId);
+            $c = new \App\Http\Controllers\TimeLogController();
+            $c->approve($timeLog)->send();
             return;
         }
                 // F1 Courses
