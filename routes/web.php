@@ -8,6 +8,7 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskVerificationController;
 use App\Http\Controllers\TimeLogController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -79,4 +80,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/time-logs', [TimeLogController::class, 'store'])->name('time-logs.store');
     Route::post('/time-logs/{timeLog}/approve', [TimeLogController::class, 'approve'])
         ->name('time-logs.approve');
+        // Feature 5: Team Pulse Dashboard (Member 1)
+Route::get('/pulse', [DashboardController::class, 'index'])->name('pulse.teams');
+Route::get('/pulse/{teamId}', [DashboardController::class, 'show'])->name('pulse.show');
 });

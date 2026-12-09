@@ -1247,7 +1247,9 @@ function fairshare_route(string $name, $params = []): string {
         case 'courses.store': return $base . '/courses';
         case 'courses.edit': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '') . '/edit';
         case 'courses.update': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '');
-
+                // F5 Team Pulse (Member 1)
+        case 'pulse.teams': return $base . '/pulse';
+        case 'pulse.show': return $base . '/pulse/' . ($params['id'] ?? $params[0] ?? '');
         // F16 Peer Evaluations (Member 4)
         case 'evaluations.index': return $base . '/evaluations';
         case 'evaluations.create': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '');
@@ -1634,6 +1636,18 @@ function handleStandaloneRequest(): void {
         if (preg_match('#^/courses/(\d+)$#', $path, $m) && $method === 'PUT') {
             $c = new \App\Http\Controllers\CourseController();
             $c->update($request, (int) $m[1])->send();
+            return;
+        }
+                // F5 Team Pulse Dashboard (Member 1)
+        if ($path === '/pulse' && $method === 'GET') {
+            $c = new \App\Http\Controllers\DashboardController();
+            echo $c->index()->render();
+            return;
+        }
+
+        if (preg_match('#^/pulse/(\d+)$#', $path, $m) && $method === 'GET') {
+            $c = new \App\Http\Controllers\DashboardController();
+            echo $c->show((int) $m[1])->render();
             return;
         }
 
