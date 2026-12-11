@@ -51,6 +51,13 @@ A confidential peer evaluation system enabling team members to evaluate each oth
   3. **No Self-Rating:** A member evaluates only their teammates; self-evaluation is strictly prohibited and blocked by database and business logic constraints.
   4. **Round Schedule Window:** Submissions are only accepted when the round is in `open` status and within its scheduled time window (`opens_at` to `closes_at`).
 
+### 4. F17 — AI Rating Integrity Service & PHP Fallback (Sprint 2 — Member 4)
+* **Python FastAPI AI Microservice (`ai_service/main.py`):** Exposes `/health` and `/check-ratings` on `http://127.0.0.1:8001` (configurable via `AI_SERVICE_URL` in `.env`) to inspect submitted peer ratings for:
+  1. **Uniform Scoring:** All criterion scores identical (zero variance).
+  2. **Reciprocal Inflation:** Mutual high rating pairs (`>= 4.5`) diverging from peer consensus.
+  3. **Extreme Outliers:** Ratings deviating `>= 1.5` points from uncompromised teammates.
+* **Automatic PHP Rule Fallback:** If the Python service is offline, `App\Services\RatingIntegrityService` automatically runs the identical rules natively in PHP and persists flags to `rating_flags`.
+
 ---
 
 ## Repository Structure (Laravel 12 MVC)
@@ -62,7 +69,9 @@ A confidential peer evaluation system enabling team members to evaluate each oth
 │   │       ├── CourseController.php   # Feature 1: Course & Fairness-Formula Setup (Member 1)
 │   │       ├── TaskController.php     # Feature 6: Weighted Task Board & Rule Enforcement
 │   │       ├── EvidenceController.php # Feature 11: Evidence Vault & Cryptographic Verification
-│   │       └── PeerRatingController.php # Feature 16: Anonymous Peer Evaluations (Member 4)
+│   │       └── PeerRatingController.php # Feature 16 & 17: Peer Evaluations & Integrity Flags (Member 4)
+│   ├── Services/
+│   │   └── RatingIntegrityService.php # Feature 17: FastAPI HTTP client + PHP rule fallback
 │   ├── Models/
 │   │   ├── User.php                   # Authenticatable User model & relationships
 │   │   ├── Team.php                   # Team model with members, leader, course
@@ -71,7 +80,11 @@ A confidential peer evaluation system enabling team members to evaluate each oth
 │   │   ├── Task.php                   # Weighted Task model with F6 status transition logic
 │   │   ├── EvidenceFile.php           # Evidence file model with SHA-256 hashing
 │   │   ├── PeerRound.php              # Feature 16: Peer evaluation round model
-│   │   └── PeerRating.php             # Feature 16: Peer rating matrix model
+│   │   ├── PeerRating.php             # Feature 16: Peer rating matrix model
+│   │   └── RatingFlag.php             # Feature 17: Integrity flags & down-weight multipliers
+├── ai_service/                        # Python FastAPI microservice for F17 rating checks
+│   ├── main.py                        # /health and /check-ratings FastAPI endpoints
+│   └── requirements.txt               # FastAPI, Uvicorn, Pandas, NumPy
 │   └── Providers/
 │       └── AppServiceProvider.php     # Application service provider
 ├── bootstrap/
