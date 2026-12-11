@@ -151,20 +151,18 @@
         <div class="col-md-6 col-xl-3">
             <div class="card h-100 shadow-sm border-info">
                 <div class="card-header bg-info text-dark">
-                    <span class="badge bg-dark text-white me-2">Sprint 1</span>
-                    <strong>F16: Peer Evaluations (M4)</strong>
+                    <span class="badge bg-dark text-white me-2">Sprint 1–2</span>
+                    <strong>F16 &amp; F17: Peer Evaluations &amp; Integrity (M4)</strong>
                 </div>
                 <div class="card-body">
                     <p class="card-text">
-                        Anonymous, tamper-evident peer evaluation rounds across 4 dimensions:
+                        Anonymous peer evaluation rounds with Python FastAPI integrity verification:
                     </p>
                     <ul class="small">
-                        <li>Rate teammates on <strong>Effort, Reliability, Communication, Quality</strong> (1–5)</li>
-                        <li><strong>Rule:</strong> Strict anonymity &mdash; identities sealed.</li>
-                        <li><strong>Rule:</strong> Exactly one submission per round (locked).</li>
-                        <li><strong>Rule:</strong> Self-rating strictly prohibited.</li>
+                        <li><strong>F16:</strong> Anonymous 1–5 ratings (no self-rating, 1 submission).</li>
+                        <li><strong>F17:</strong> Python FastAPI rule checks + automatic PHP fallback flag uniform scoring, reciprocal collusion &amp; outliers.</li>
                     </ul>
-                    <a href="{{ route('evaluations.index') }}" class="btn btn-outline-primary btn-sm">Start Evaluations &rarr;</a>
+                    <a href="{{ route('evaluations.index') }}" class="btn btn-outline-primary btn-sm">Open Peer Evaluations &rarr;</a>
                 </div>
             </div>
         </div>

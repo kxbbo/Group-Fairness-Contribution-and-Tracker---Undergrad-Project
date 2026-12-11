@@ -58,6 +58,10 @@ if (!function_exists('env')) {
 class FairShareDB {
     private static ?PDO $pdo = null;
 
+    public static function setPdo(?PDO $pdo): void {
+        self::$pdo = $pdo;
+    }
+
     public static function pdo(): PDO {
         if (self::$pdo === null) {
             $host = env('DB_HOST', '127.0.0.1');
@@ -486,6 +490,7 @@ namespace Illuminate\Database\Eloquent {
         protected array $selects = ['*'];
         protected array $joins = [];
         protected array $wheres = [];
+        protected array $whereIns = [];
         protected array $orders = [];
         protected array $withs = [];
         protected ?int $limit = null;
@@ -562,15 +567,56 @@ namespace Illuminate\Database\Eloquent {
             return $this;
         }
 
-        public function max(string $column) {
-            $sql = "SELECT MAX(`{$column}`) as max_val FROM `{$this->table}`";
+        public function whereIn(string $column, array $values): self {
+            $this->whereIns[] = [$column, array_values($values)];
+            return $this;
+        }
+
+        public function limit(int $limit): self {
+            $this->limit = $limit;
+            return $this;
+        }
+
+        public function delete(): int {
             $params = [];
-            if (!empty($this->wheres)) {
-                $sql .= " WHERE " . implode(" AND ", array_map(function ($w) use (&$params) {
-                    $params[] = $w[2];
-                    return "`{$w[0]}` {$w[1]} ?";
-                }, $this->wheres));
+            $sql = "DELETE FROM `{$this->table}`" . $this->compileWhereClause($params);
+            $stmt = FairShareDB::pdo()->prepare($sql);
+            $stmt->execute($params);
+            return $stmt->rowCount();
+        }
+
+        protected function compileWhereClause(array &$params): string {
+            $parts = [];
+            foreach ($this->wheres as $w) {
+                $params[] = $w[2];
+                $col = $w[0];
+                if (is_string($col) && strpos($col, '.') === false) {
+                    $col = "`{$col}`";
+                }
+                $parts[] = "{$col} {$w[1]} ?";
             }
+            foreach ($this->whereIns as $in) {
+                $vals = $in[1];
+                if (empty($vals)) {
+                    $parts[] = "1 = 0";
+                    continue;
+                }
+                $col = $in[0];
+                if (strpos($col, '.') === false) {
+                    $col = "`{$col}`";
+                }
+                $placeholders = implode(', ', array_fill(0, count($vals), '?'));
+                foreach ($vals as $v) {
+                    $params[] = $v;
+                }
+                $parts[] = "{$col} IN ({$placeholders})";
+            }
+            return empty($parts) ? '' : ' WHERE ' . implode(' AND ', $parts);
+        }
+
+        public function max(string $column) {
+            $params = [];
+            $sql = "SELECT MAX(`{$column}`) as max_val FROM `{$this->table}`" . $this->compileWhereClause($params);
             $stmt = FairShareDB::pdo()->prepare($sql);
             $stmt->execute($params);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -587,14 +633,7 @@ namespace Illuminate\Database\Eloquent {
             }
 
             $params = [];
-            if (!empty($this->wheres)) {
-                $sql .= " WHERE " . implode(" AND ", array_map(function ($w) use (&$params) {
-                    $params[] = $w[2];
-                    $col = $w[0];
-                    if (is_string($col) && strpos($col, '.') === false) $col = "`{$col}`";
-                    return "{$col} {$w[1]} ?";
-                }, $this->wheres));
-            }
+            $sql .= $this->compileWhereClause($params);
             if (!empty($this->orders)) {
                 $sql .= " ORDER BY " . implode(", ", array_map(function ($o) {
                     $col = $o[0];
@@ -665,7 +704,8 @@ namespace Illuminate\Database\Eloquent {
         public function getTable(): string {
             if ($this->table) return $this->table;
             $base = basename(str_replace('\\', '/', get_class($this)));
-            return strtolower($base) . 's';
+            $snake = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $base));
+            return $snake . 's';
         }
 
         public static function query(): Builder {
@@ -713,9 +753,25 @@ namespace Illuminate\Database\Eloquent {
             return static::query()->select(...$columns);
         }
 
+        protected function serializeAttributeValue($val) {
+            if (is_array($val)) {
+                return json_encode($val);
+            }
+            if (is_bool($val)) {
+                return $val ? 1 : 0;
+            }
+            if ($val instanceof \DateTimeInterface) {
+                return $val->format('Y-m-d H:i:s');
+            }
+            return $val;
+        }
+
         public static function create(array $attributes = []): static {
             $inst = new static();
             $fillable = array_intersect_key($attributes, array_flip($inst->fillable));
+            foreach ($fillable as $col => $val) {
+                $fillable[$col] = $inst->serializeAttributeValue($val);
+            }
             
             $cols = array_keys($fillable);
             $placeholders = array_fill(0, count($cols), '?');
@@ -740,8 +796,9 @@ namespace Illuminate\Database\Eloquent {
             $sets = [];
             $vals = [];
             foreach ($fillable as $col => $val) {
+                $serialized = $this->serializeAttributeValue($val);
                 $sets[] = "`{$col}` = ?";
-                $vals[] = $val;
+                $vals[] = $serialized;
                 $this->attributes[$col] = $val;
             }
             $vals[] = $this->attributes[$this->primaryKey];
@@ -791,6 +848,7 @@ namespace Illuminate\Database\Eloquent {
                     return $val ? Carbon::parse($val) : null;
                 }
                 if ($cast === 'integer') return (int) $val;
+                if ($cast === 'float' || $cast === 'double' || str_starts_with((string)$cast, 'decimal:')) return $val === null ? null : (float) $val;
                 if ($cast === 'boolean') return (bool) $val;
                 if ($cast === 'array' || $cast === 'json') return is_array($val) ? $val : json_decode($val ?: '[]', true);
             }
@@ -827,6 +885,29 @@ namespace Illuminate\Database\Eloquent {
                 $relatedPivotKey = 'team_id';
             }
             return new BelongsToMany($this, $related, $pivotTable, $foreignPivotKey, $relatedPivotKey);
+        }
+
+        public function load(...$relations): self {
+            if (count($relations) === 1 && is_array($relations[0])) {
+                $relations = $relations[0];
+            }
+            foreach ($relations as $relation) {
+                $this->loadRelation($relation);
+            }
+            return $this;
+        }
+
+        public function loadMissing(...$relations): self {
+            if (count($relations) === 1 && is_array($relations[0])) {
+                $relations = $relations[0];
+            }
+            foreach ($relations as $relation) {
+                $root = explode('.', (string) $relation, 2)[0];
+                if (!array_key_exists($root, $this->relations)) {
+                    $this->loadRelation($relation);
+                }
+            }
+            return $this;
         }
 
         public function loadRelation($name) {
@@ -1247,16 +1328,20 @@ function fairshare_route(string $name, $params = []): string {
         case 'courses.store': return $base . '/courses';
         case 'courses.edit': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '') . '/edit';
         case 'courses.update': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '');
-                // F5 Team Pulse (Member 1)
+        // F5 Team Pulse (Member 1)
         case 'pulse.teams': return $base . '/pulse';
         case 'pulse.show': return $base . '/pulse/' . ($params['id'] ?? $params[0] ?? '');
-        // F16 Peer Evaluations (Member 4)
+
+        // F16 & F17 Peer Evaluations + Integrity Checks (Member 4)
         case 'evaluations.index': return $base . '/evaluations';
         case 'evaluations.create': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '');
         case 'evaluations.store': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '');
         case 'evaluations.show': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '') . '/receipt';
         case 'evaluations.toggleStatus': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '') . '/status';
+        case 'evaluations.checkIntegrity': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '') . '/check-integrity';
+        case 'evaluations.reviewFlag': return $base . '/evaluations/flags/' . ($params['flagId'] ?? $params[0] ?? '') . '/review';
         case 'evaluations.storeRound': return $base . '/evaluations/rounds';
+        case 'evaluations.seedDemo': return $base . '/evaluations/seed-demo';
         case 'evaluations.resetDemo': return $base . '/evaluations/reset-demo';
         default: return $base . '/' . $name;
     }
@@ -1687,6 +1772,12 @@ function handleStandaloneRequest(): void {
             return;
         }
 
+        if ($path === '/evaluations/seed-demo' && $method === 'POST') {
+            $c = new \App\Http\Controllers\PeerRatingController();
+            $c->seedDemoRatings()->send();
+            return;
+        }
+
         if ($path === '/evaluations/reset-demo' && $method === 'POST') {
             $c = new \App\Http\Controllers\PeerRatingController();
             $c->resetDemoRatings()->send();
@@ -1703,6 +1794,20 @@ function handleStandaloneRequest(): void {
             $roundId = (int) $m[1];
             $c = new \App\Http\Controllers\PeerRatingController();
             $c->toggleStatus($request, $roundId)->send();
+            return;
+        }
+
+        if (preg_match('#^/evaluations/(\d+)/check-integrity$#', $path, $m) && $method === 'POST') {
+            $roundId = (int) $m[1];
+            $c = new \App\Http\Controllers\PeerRatingController();
+            $c->checkIntegrity($roundId)->send();
+            return;
+        }
+
+        if (preg_match('#^/evaluations/flags/(\d+)/review$#', $path, $m) && $method === 'POST') {
+            $flagId = (int) $m[1];
+            $c = new \App\Http\Controllers\PeerRatingController();
+            $c->reviewFlag($flagId)->send();
             return;
         }
 

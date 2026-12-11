@@ -59,15 +59,18 @@ Route::get('/teams/{teamId}/verifications', [TaskVerificationController::class, 
 Route::post('/tasks/{id}/verify', [TaskVerificationController::class, 'verify'])->name('verifications.verify');
 Route::post('/tasks/{id}/return', [TaskVerificationController::class, 'returnTask'])->name('verifications.return');
 
-// Feature 16: Anonymous Peer Evaluation Rounds (Member 4)
+// Feature 16 & 17: Anonymous Peer Evaluation Rounds & AI Integrity Checks (Member 4)
 Route::prefix('evaluations')->name('evaluations.')->group(function () {
     Route::get('/', [PeerRatingController::class, 'index'])->name('index');
-    Route::get('/{roundId}', [PeerRatingController::class, 'create'])->name('create');
-    Route::post('/{roundId}', [PeerRatingController::class, 'store'])->name('store');
-    Route::get('/{roundId}/receipt', [PeerRatingController::class, 'show'])->name('show');
-    Route::post('/{roundId}/status', [PeerRatingController::class, 'toggleStatus'])->name('toggleStatus');
     Route::post('/rounds', [PeerRatingController::class, 'storeRound'])->name('storeRound');
+    Route::post('/seed-demo', [PeerRatingController::class, 'seedDemoRatings'])->name('seedDemo');
     Route::post('/reset-demo', [PeerRatingController::class, 'resetDemoRatings'])->name('resetDemo');
+    Route::post('/flags/{flagId}/review', [PeerRatingController::class, 'reviewFlag'])->whereNumber('flagId')->name('reviewFlag');
+    Route::get('/{roundId}', [PeerRatingController::class, 'create'])->whereNumber('roundId')->name('create');
+    Route::post('/{roundId}', [PeerRatingController::class, 'store'])->whereNumber('roundId')->name('store');
+    Route::get('/{roundId}/receipt', [PeerRatingController::class, 'show'])->whereNumber('roundId')->name('show');
+    Route::post('/{roundId}/status', [PeerRatingController::class, 'toggleStatus'])->whereNumber('roundId')->name('toggleStatus');
+    Route::post('/{roundId}/check-integrity', [PeerRatingController::class, 'checkIntegrity'])->whereNumber('roundId')->name('checkIntegrity');
 });
 
 Route::get('/login', [AuthController::class, 'create'])->name('login');

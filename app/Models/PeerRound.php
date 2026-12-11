@@ -54,6 +54,11 @@ class PeerRound extends Model
         return $this->hasMany(PeerRating::class, 'round_id');
     }
 
+    public function ratingFlags(): HasMany
+    {
+        return $this->hasMany(RatingFlag::class, 'round_id');
+    }
+
     /**
      * Determine if this evaluation round is currently active and open for submissions.
      */
