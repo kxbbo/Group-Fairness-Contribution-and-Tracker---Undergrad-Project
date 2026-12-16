@@ -1,13 +1,16 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ContributionSplitController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\PeerRatingController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskHandoverController;
 use App\Http\Controllers\TaskVerificationController;
 use App\Http\Controllers\TimeLogController;
+use App\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 
@@ -60,15 +63,35 @@ Route::get('/teams/{teamId}/verifications', [TaskVerificationController::class, 
 Route::post('/tasks/{id}/verify', [TaskVerificationController::class, 'verify'])->name('verifications.verify');
 Route::post('/tasks/{id}/return', [TaskVerificationController::class, 'returnTask'])->name('verifications.return');
 
-// Feature 16: Anonymous Peer Evaluation Rounds (Member 4)
+// Feature 8: Workload Balance Advisor
+Route::get('/workload', [WorkloadController::class, 'teams'])->name('workload.teams');
+Route::get('/teams/{teamId}/workload', [WorkloadController::class, 'index'])->name('workload.index');
+Route::post('/teams/{teamId}/workload/thresholds', [WorkloadController::class, 'updateThresholds'])->name('workload.thresholds');
+
+// Feature 9: Shared-Task Contribution Split
+Route::get('/splits', [ContributionSplitController::class, 'teams'])->name('splits.teams');
+Route::get('/teams/{teamId}/splits', [ContributionSplitController::class, 'index'])->name('splits.index');
+Route::post('/tasks/{id}/splits', [ContributionSplitController::class, 'declareSplit'])->name('splits.declare');
+Route::post('/tasks/{id}/splits/confirm', [ContributionSplitController::class, 'confirm'])->name('splits.confirm');
+Route::post('/tasks/{id}/splits/dispute', [ContributionSplitController::class, 'dispute'])->name('splits.dispute');
+
+// Feature 10: Handover Credit Log
+Route::get('/handovers', [TaskHandoverController::class, 'teams'])->name('handovers.teams');
+Route::get('/teams/{teamId}/handovers', [TaskHandoverController::class, 'index'])->name('handovers.index');
+Route::post('/tasks/{id}/handover', [TaskHandoverController::class, 'store'])->name('handovers.store');
+
+// Feature 16 & 17: Anonymous Peer Evaluation Rounds & AI Integrity Checks (Member 4)
 Route::prefix('evaluations')->name('evaluations.')->group(function () {
     Route::get('/', [PeerRatingController::class, 'index'])->name('index');
-    Route::get('/{roundId}', [PeerRatingController::class, 'create'])->name('create');
-    Route::post('/{roundId}', [PeerRatingController::class, 'store'])->name('store');
-    Route::get('/{roundId}/receipt', [PeerRatingController::class, 'show'])->name('show');
-    Route::post('/{roundId}/status', [PeerRatingController::class, 'toggleStatus'])->name('toggleStatus');
     Route::post('/rounds', [PeerRatingController::class, 'storeRound'])->name('storeRound');
+    Route::post('/seed-demo', [PeerRatingController::class, 'seedDemoRatings'])->name('seedDemo');
     Route::post('/reset-demo', [PeerRatingController::class, 'resetDemoRatings'])->name('resetDemo');
+    Route::post('/flags/{flagId}/review', [PeerRatingController::class, 'reviewFlag'])->whereNumber('flagId')->name('reviewFlag');
+    Route::get('/{roundId}', [PeerRatingController::class, 'create'])->whereNumber('roundId')->name('create');
+    Route::post('/{roundId}', [PeerRatingController::class, 'store'])->whereNumber('roundId')->name('store');
+    Route::get('/{roundId}/receipt', [PeerRatingController::class, 'show'])->whereNumber('roundId')->name('show');
+    Route::post('/{roundId}/status', [PeerRatingController::class, 'toggleStatus'])->whereNumber('roundId')->name('toggleStatus');
+    Route::post('/{roundId}/check-integrity', [PeerRatingController::class, 'checkIntegrity'])->whereNumber('roundId')->name('checkIntegrity');
 });
 
 Route::get('/login', [AuthController::class, 'create'])->name('login');
@@ -81,6 +104,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/time-logs', [TimeLogController::class, 'store'])->name('time-logs.store');
     Route::post('/time-logs/{timeLog}/approve', [TimeLogController::class, 'approve'])
         ->name('time-logs.approve');
+<<<<<<< HEAD
 
     // Feature 13: Meeting Attendance and Action Items
     Route::get('/meetings', [MeetingController::class, 'teams'])->name('meetings.teams');
@@ -95,6 +119,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/meetings/{meetingId}/action-items/{actionItemId}/convert', [MeetingController::class, 'convertActionItem'])
         ->name('meetings.actionItems.convert');
 
+=======
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
         // Feature 5: Team Pulse Dashboard (Member 1)
 Route::get('/pulse', [DashboardController::class, 'index'])->name('pulse.teams');
 Route::get('/pulse/{teamId}', [DashboardController::class, 'show'])->name('pulse.show');

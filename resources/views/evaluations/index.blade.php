@@ -25,14 +25,20 @@
     <!-- ========================================== -->
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h3 class="h4 mb-0">Instructor Round Management &amp; Team Tracking</h3>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
             <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#newRoundCollapse">
                 + Schedule New Round
             </button>
+            <form action="{{ route('evaluations.seedDemo') }}" method="POST">
+                @csrf
+                <button type="submit" class="btn btn-outline-success btn-sm" title="Inserts realistic sample peer ratings (honest + uniform + reciprocal) and runs F17 integrity scan">
+                    &#9889; Load Sample Test Data
+                </button>
+            </form>
             <form action="{{ route('evaluations.resetDemo') }}" method="POST" onsubmit="return confirm('Reset all demo peer ratings so students can submit anew?');">
                 @csrf
                 <button type="submit" class="btn btn-outline-danger btn-sm" title="Clears test peer_ratings rows for quick re-testing">
-                    ↺ Reset Test Submissions
+                    &#8634; Reset Test Submissions
                 </button>
             </form>
         </div>
@@ -96,11 +102,17 @@
                             <span class="text-muted ms-2 small">({{ $round->course->code ?? 'CSE470' }})</span>
                         </div>
                         <div class="d-flex align-items-center gap-2">
+                            <form action="{{ route('evaluations.checkIntegrity', $round->id) }}" method="POST" class="d-inline">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Run F17 Rating Integrity Check (Python FastAPI or PHP Fallback)">
+                                    &#128737; Run AI Check (F17)
+                                </button>
+                            </form>
                             <form action="{{ route('evaluations.toggleStatus', $round->id) }}" method="POST" class="d-inline">
                                 @csrf
                                 @if($round->status === 'open')
                                     <input type="hidden" name="status" value="closed">
-                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Close this round to submissions">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Close round &amp; automatically run F17 rating integrity check">
                                         Close Round
                                     </button>
                                 @else
@@ -160,6 +172,73 @@
                             </table>
                         </div>
                     </div>
+                    <div class="border-top bg-white p-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                            <div>
+                                <strong class="small text-uppercase text-muted">F17: AI Rating Integrity Flags (Instructor Only)</strong>
+                                @if(!empty($item['last_engine']))
+                                    <span class="badge bg-{{ $item['last_engine'] === 'python_service' ? 'primary' : ($item['last_engine'] === 'php_fallback' ? 'warning text-dark' : 'secondary') }} ms-2">
+                                        Engine: {{ $item['last_engine'] === 'python_service' ? 'Python FastAPI AI' : ($item['last_engine'] === 'php_fallback' ? 'PHP Rule-Based Fallback' : 'No Ratings Yet') }}
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+
+                        @if($item['flags']->isEmpty())
+                            <div class="small text-muted">
+                                &#10003; No suspicious rating flags recorded for this round yet. Close the round or click <strong>Run AI Check (F17)</strong> to scan submissions.
+                            </div>
+                        @else
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered align-middle mb-0 small">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Flagged Rater</th>
+                                            <th>Anomaly Type</th>
+                                            <th>Severity</th>
+                                            <th>Down-Weight</th>
+                                            <th>Score / Details</th>
+                                            <th>Review Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($item['flags'] as $flag)
+                                            @php
+                                                $details = is_array($flag->flag_details) ? $flag->flag_details : json_decode((string)$flag->flag_details, true);
+                                                $mult = \App\Models\RatingFlag::multiplierForSeverity($flag->severity);
+                                            @endphp
+                                            <tr>
+                                                <td><strong>{{ $flag->rater->name ?? ('User #' . $flag->rater_id) }}</strong></td>
+                                                <td>
+                                                    <span class="badge bg-dark">{{ $flag->typeLabel() }}</span>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-{{ $flag->severity === 'high' ? 'danger' : ($flag->severity === 'medium' ? 'warning text-dark' : 'info text-dark') }} text-uppercase">
+                                                        {{ $flag->severity }}
+                                                    </span>
+                                                </td>
+                                                <td><strong>{{ (int) round($mult * 100) }}%</strong> weight</td>
+                                                <td>
+                                                    <div>{{ $details['reason'] ?? 'Suspicious rating pattern detected.' }}</div>
+                                                    <small class="text-muted">Anomaly score: {{ number_format((float)$flag->anomaly_score, 2) }}</small>
+                                                </td>
+                                                <td>
+                                                    @if($flag->is_reviewed)
+                                                        <span class="badge bg-success">&check; Reviewed</span>
+                                                    @else
+                                                        <form action="{{ route('evaluations.reviewFlag', $flag->id) }}" method="POST" class="d-inline">
+                                                            @csrf
+                                                            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2">Mark Reviewed</button>
+                                                        </form>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>
                     <div class="card-footer bg-light py-2 small text-muted d-flex justify-content-between">
                         <span>Window: <strong>{{ $round->opens_at instanceof \DateTimeInterface ? $round->opens_at->format('M d, Y H:i') : $round->opens_at }}</strong> &rarr; <strong>{{ $round->closes_at instanceof \DateTimeInterface ? $round->closes_at->format('M d, Y H:i') : $round->closes_at }}</strong></span>
                         <span>Total Ratings Matrix Entries: <strong>{{ $item['total_ratings'] }}</strong> (Individual rater entries sealed for anonymity)</span>
@@ -218,7 +297,7 @@
                                     <span>📅 <strong>Window:</strong> {{ $round->opens_at instanceof \DateTimeInterface ? $round->opens_at->format('M d, Y H:i') : date('M d, Y H:i', strtotime((string)$round->opens_at)) }} &rarr; {{ $round->closes_at instanceof \DateTimeInterface ? $round->closes_at->format('M d, Y H:i') : date('M d, Y H:i', strtotime((string)$round->closes_at)) }}</span>
                                 </div>
                                 <p class="mb-0 text-secondary small">
-                                    Under SRS F16, evaluations are strictly anonymous and factored into individual contribution analytics (F18) after AI credibility checks (F17).
+                                    Under SRS F16, evaluations are strictly anonymous and validated by automated integrity checks (F17) after submission.
                                 </p>
                             </div>
                             <div class="col-md-5 text-md-end mt-3 mt-md-0">

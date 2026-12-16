@@ -128,6 +128,69 @@
         </div>
 
         <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <span class="badge bg-dark text-white me-2">Sprint 1</span>
+                    <strong>F8: Workload Advisor</strong>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        Detects workload imbalances across task weights against configurable thresholds:
+                    </p>
+                    <ul class="small">
+                        <li>Calculates each member&rsquo;s share vs equal share</li>
+                        <li>Flags &ldquo;Carrying the team&rdquo; (hero) &amp; &ldquo;Low contribution&rdquo;</li>
+                        <li>Recalculated after every task change</li>
+                        <li>Warnings shown to leader &amp; instructor</li>
+                    </ul>
+                    <a href="{{ route('workload.teams') }}" class="btn btn-outline-dark btn-sm">Open Workload Advisor &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm border-info">
+                <div class="card-header bg-info text-dark">
+                    <span class="badge bg-dark text-white me-2">Sprint 1</span>
+                    <strong>F9: Shared-Task Splits</strong>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        Fair contribution splits on joint tasks with teammate confirmation:
+                    </p>
+                    <ul class="small">
+                        <li>Participants declare shares totaling <strong>100%</strong></li>
+                        <li>Counts only after all participants confirm</li>
+                        <li>Mismatches flagged as disputed</li>
+                        <li>Disputed splits visible to leader &amp; instructor</li>
+                    </ul>
+                    <a href="{{ route('splits.teams') }}" class="btn btn-outline-dark btn-sm">Open Task Splits &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm border-secondary">
+                <div class="card-header bg-secondary text-white">
+                    <span class="badge bg-light text-dark me-2">Sprint 1</span>
+                    <strong>F10: Handover Credit Log</strong>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        Reassign tasks safely with recorded progress and immutable handover history:
+                    </p>
+                    <ul class="small">
+                        <li>Reassignment blocked without handover record</li>
+                        <li>Previous owner logs % completed and note</li>
+                        <li>Credit divided by weight &times; recorded %</li>
+                        <li>History is visible and cannot be edited</li>
+                    </ul>
+                    <a href="{{ route('handovers.teams') }}" class="btn btn-outline-dark btn-sm">Open Handover Log &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
             <div class="card h-100 shadow-sm border-primary">
                 <div class="card-header bg-primary text-white">
                     <span class="badge bg-light text-dark me-2">Sprint 1</span>
@@ -151,20 +214,18 @@
         <div class="col-md-6 col-xl-3">
             <div class="card h-100 shadow-sm border-info">
                 <div class="card-header bg-info text-dark">
-                    <span class="badge bg-dark text-white me-2">Sprint 1</span>
-                    <strong>F16: Peer Evaluations (M4)</strong>
+                    <span class="badge bg-dark text-white me-2">Sprint 1–2</span>
+                    <strong>F16 &amp; F17: Peer Evaluations &amp; Integrity (M4)</strong>
                 </div>
                 <div class="card-body">
                     <p class="card-text">
-                        Anonymous, tamper-evident peer evaluation rounds across 4 dimensions:
+                        Anonymous peer evaluation rounds with Python FastAPI integrity verification:
                     </p>
                     <ul class="small">
-                        <li>Rate teammates on <strong>Effort, Reliability, Communication, Quality</strong> (1–5)</li>
-                        <li><strong>Rule:</strong> Strict anonymity &mdash; identities sealed.</li>
-                        <li><strong>Rule:</strong> Exactly one submission per round (locked).</li>
-                        <li><strong>Rule:</strong> Self-rating strictly prohibited.</li>
+                        <li><strong>F16:</strong> Anonymous 1–5 ratings (no self-rating, 1 submission).</li>
+                        <li><strong>F17:</strong> Python FastAPI rule checks + automatic PHP fallback flag uniform scoring, reciprocal collusion &amp; outliers.</li>
                     </ul>
-                    <a href="{{ route('evaluations.index') }}" class="btn btn-outline-primary btn-sm">Start Evaluations &rarr;</a>
+                    <a href="{{ route('evaluations.index') }}" class="btn btn-outline-primary btn-sm">Open Peer Evaluations &rarr;</a>
                 </div>
             </div>
         </div>

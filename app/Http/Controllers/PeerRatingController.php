@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Course;
 use App\Models\PeerRating;
 use App\Models\PeerRound;
+use App\Models\RatingFlag;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\RatingIntegrityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -103,6 +106,37 @@ class PeerRatingController extends Controller
                 }
 
                 $allRatings = PeerRating::where('round_id', '=', $round->id)->get();
+                $roundFlags = RatingFlag::with(['rater', 'reviewer'])
+                    ->where('round_id', '=', (int) $round->id)
+                    ->get();
+
+                $lastEngine = session("f17_engine_round_{$round->id}");
+                if ($lastEngine === null) {
+                    try {
+                        $auditEntry = AuditLog::where('action', '=', 'rating_integrity_checked')
+                            ->where('entity_type', '=', 'PeerRound')
+                            ->where('entity_id', '=', (int) $round->id)
+                            ->orderByDesc('id')
+                            ->first();
+                        if ($auditEntry && $auditEntry->new_values) {
+                            $decodedAudit = is_array($auditEntry->new_values)
+                                ? $auditEntry->new_values
+                                : json_decode((string) $auditEntry->new_values, true);
+                            $lastEngine = $decodedAudit['source'] ?? null;
+                        }
+                    } catch (\Throwable $e) {
+                        $lastEngine = null;
+                    }
+                }
+
+                if ($lastEngine === null && $roundFlags->isNotEmpty()) {
+                    $firstDetails = $roundFlags->first()->flag_details;
+                    if (!is_array($firstDetails)) {
+                        $firstDetails = json_decode((string) $firstDetails, true);
+                    }
+                    $lastEngine = !empty($firstDetails['fallback_engine']) ? 'php_fallback' : 'python_service';
+                }
+
                 $instructorRounds[] = [
                     'round' => $round,
                     'team_metrics' => $teamMetrics,
@@ -110,6 +144,8 @@ class PeerRatingController extends Controller
                     'total_expected' => $totalExpectedStudents,
                     'total_completed' => $totalCompletedStudents,
                     'overall_pct' => $totalExpectedStudents > 0 ? round(($totalCompletedStudents / $totalExpectedStudents) * 100, 1) : 0,
+                    'flags' => $roundFlags,
+                    'last_engine' => $lastEngine,
                 ];
             }
         }
@@ -349,11 +385,13 @@ class PeerRatingController extends Controller
 
     /**
      * Instructor Action: Toggle round status (open / closed).
+     * When closing a round, triggers F17 Rating Integrity Check (Python AI / PHP fallback).
      */
     public function toggleStatus(Request $request, int $roundId): RedirectResponse
     {
         $round = PeerRound::findOrFail($roundId);
         $targetStatus = $request->input('status');
+        $activeUserId = session('active_user_id') ? (int) session('active_user_id') : null;
 
         if (!in_array($targetStatus, [PeerRound::STATUS_OPEN, PeerRound::STATUS_CLOSED], true)) {
             return redirect()->back()->with('error', 'Invalid status specified.');
@@ -362,8 +400,75 @@ class PeerRatingController extends Controller
         $round->status = $targetStatus;
         $round->save();
 
+        if ($targetStatus === PeerRound::STATUS_CLOSED) {
+            $integrity = (new RatingIntegrityService())->analyzeRound($round, $activeUserId);
+            session(["f17_engine_round_{$round->id}" => $integrity['source']]);
+
+            $engineLabel = match ($integrity['source']) {
+                'python_service' => 'Python FastAPI AI Service',
+                'php_fallback' => 'PHP Rule-Based Fallback (Python service offline)',
+                default => 'No ratings submitted yet',
+            };
+
+            return redirect()->back()->with(
+                'success',
+                "Round \"{$round->title}\" closed. F17 Integrity Check ({$engineLabel}) saved {$integrity['flags_count']} flag(s) across {$integrity['ratings_analyzed']} ratings."
+            );
+        }
+
         $label = ucfirst($targetStatus);
         return redirect()->back()->with('success', "Round \"{$round->title}\" status updated to: {$label}.");
+    }
+
+    /**
+     * Instructor Action (F17): Manually run / re-run Rating Integrity Check.
+     */
+    public function checkIntegrity(int $roundId): RedirectResponse
+    {
+        $activeUserId = (int) session('active_user_id', 2);
+        $activeUser = User::find($activeUserId);
+        if (!$activeUser || !in_array($activeUser->role, ['instructor', 'admin'], true)) {
+            return redirect()->route('evaluations.index')
+                ->with('error', 'Only instructors or admins can trigger rating integrity checks.');
+        }
+
+        $round = PeerRound::findOrFail($roundId);
+        $integrity = (new RatingIntegrityService())->analyzeRound($round, $activeUserId);
+        session(["f17_engine_round_{$round->id}" => $integrity['source']]);
+
+        $engineLabel = match ($integrity['source']) {
+            'python_service' => 'Python FastAPI AI Service',
+            'php_fallback' => 'PHP Rule-Based Fallback (Python service unreachable)',
+            default => 'No ratings found to scan',
+        };
+
+        return redirect()->route('evaluations.index')->with(
+            'success',
+            "F17 Integrity Scan completed via {$engineLabel}: {$integrity['flags_count']} flag(s) saved across {$integrity['ratings_analyzed']} ratings."
+        );
+    }
+
+    /**
+     * Instructor Action (F17): Mark a specific rating integrity flag as reviewed.
+     */
+    public function reviewFlag(int $flagId): RedirectResponse
+    {
+        $activeUserId = (int) session('active_user_id', 2);
+        $activeUser = User::find($activeUserId);
+        if (!$activeUser || !in_array($activeUser->role, ['instructor', 'admin'], true)) {
+            return redirect()->route('evaluations.index')
+                ->with('error', 'Only instructors or admins can mark integrity flags as reviewed.');
+        }
+
+        $flag = RatingFlag::findOrFail($flagId);
+        $flag->update([
+            'is_reviewed' => true,
+            'reviewed_by' => $activeUserId,
+            'reviewed_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->route('evaluations.index')
+            ->with('success', "Integrity flag #{$flag->id} marked as reviewed by {$activeUser->name}.");
     }
 
     /**
@@ -392,11 +497,114 @@ class PeerRatingController extends Controller
     }
 
     /**
-     * Demo Testing Helper: Clear test ratings to allow repeated simulation testing.
+     * Demo Testing Helper: Clear test ratings and flags to allow repeated simulation testing.
      */
     public function resetDemoRatings(): RedirectResponse
     {
+        RatingFlag::query()->delete();
         PeerRating::query()->delete();
-        return redirect()->back()->with('success', 'All demo peer ratings have been reset. All student actors can now test submitting fresh evaluations.');
+        return redirect()->back()->with('success', 'All demo peer ratings and integrity flags have been reset. All student actors can now test submitting fresh evaluations.');
+    }
+
+    /**
+     * Demo Testing Helper: Populate realistic sample ratings (clean + uniform + reciprocal collusion),
+     * then immediately run F17 Rating Integrity Check.
+     */
+    public function seedDemoRatings(): RedirectResponse
+    {
+        $activeUserId = (int) session('active_user_id', 2);
+        $activeUser = User::find($activeUserId);
+        if (!$activeUser || !in_array($activeUser->role, ['instructor', 'admin'], true)) {
+            return redirect()->route('evaluations.index')
+                ->with('error', 'Only instructors or admins can populate sample test data.');
+        }
+
+        $round = PeerRound::orderBy('round_number')->first();
+        if (!$round) {
+            return redirect()->route('evaluations.index')
+                ->with('error', 'No peer evaluation rounds exist yet. Create a round first.');
+        }
+
+        $teams = Team::with(['leader', 'members'])
+            ->where('course_id', '=', (int) $round->course_id)
+            ->get();
+
+        // Reset existing ratings & flags on this round for repeatable demo runs
+        RatingFlag::where('round_id', '=', (int) $round->id)->delete();
+        PeerRating::where('round_id', '=', (int) $round->id)->delete();
+
+        $inserted = 0;
+        $now = date('Y-m-d H:i:s');
+
+        foreach ($teams as $team) {
+            $members = collect($team->members->all());
+            if ($team->leader && !$members->contains('id', $team->leader->id)) {
+                $members->push($team->leader);
+            }
+            $members = $members->values();
+            $count = $members->count();
+            if ($count < 2) {
+                continue;
+            }
+
+            foreach ($members as $raterIdx => $rater) {
+                foreach ($members as $rateeIdx => $ratee) {
+                    if ((int) $rater->id === (int) $ratee->id) {
+                        continue;
+                    }
+
+                    $comment = 'Solid teamwork during sprint tasks.';
+                    if ($count >= 3 && $raterIdx === $count - 1) {
+                        // Last member: Uniform scoring (all 5/5 -> F17 uniform_scoring)
+                        $scores = [5, 5, 5, 5];
+                        $comment = 'Great job everyone!';
+                    } elseif ($count >= 3 && in_array($raterIdx, [0, 1], true)) {
+                        // First two members mutually give 5/5 while rating others low -> F17 reciprocal_inflation
+                        if (in_array($rateeIdx, [0, 1], true)) {
+                            $scores = [5, 5, 5, 5];
+                            $comment = 'Best partner in the project, carried everything.';
+                        } else {
+                            $scores = (($raterIdx + $rateeIdx) % 2 === 0) ? [2, 3, 2, 3] : [3, 2, 3, 2];
+                            $comment = 'Needed more timely updates.';
+                        }
+                    } else {
+                        // Honest balanced reviewer (varied differentiated scores)
+                        $profiles = [
+                            [4, 5, 4, 4],
+                            [3, 4, 4, 3],
+                            [4, 4, 5, 4],
+                            [4, 3, 4, 4],
+                        ];
+                        $scores = $profiles[($raterIdx + $rateeIdx) % count($profiles)];
+                        $comment = 'Consistent effort and clear deliverables.';
+                    }
+
+                    PeerRating::create([
+                        'round_id' => (int) $round->id,
+                        'rater_id' => (int) $rater->id,
+                        'ratee_id' => (int) $ratee->id,
+                        'effort' => $scores[0],
+                        'reliability' => $scores[1],
+                        'communication' => $scores[2],
+                        'quality' => $scores[3],
+                        'comments' => $comment,
+                        'submitted_at' => $now,
+                    ]);
+                    $inserted++;
+                }
+            }
+        }
+
+        $integrity = (new RatingIntegrityService())->analyzeRound($round, $activeUserId);
+        session(["f17_engine_round_{$round->id}" => $integrity['source']]);
+
+        $engineLabel = $integrity['source'] === 'python_service'
+            ? 'Python FastAPI AI Service'
+            : 'PHP Rule-Based Fallback';
+
+        return redirect()->route('evaluations.index')->with(
+            'success',
+            "Sample test data loaded for \"{$round->title}\" ({$inserted} ratings across team members: 1 honest reviewer, 1 uniform scorer, and 1 reciprocal pair). F17 ran via {$engineLabel} ({$integrity['flags_count']} flag(s) saved)."
+        );
     }
 }

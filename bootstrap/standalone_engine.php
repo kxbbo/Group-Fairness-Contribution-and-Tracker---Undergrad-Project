@@ -58,6 +58,10 @@ if (!function_exists('env')) {
 class FairShareDB {
     private static ?PDO $pdo = null;
 
+    public static function setPdo(?PDO $pdo): void {
+        self::$pdo = $pdo;
+    }
+
     public static function pdo(): PDO {
         if (self::$pdo === null) {
             $host = env('DB_HOST', '127.0.0.1');
@@ -486,6 +490,7 @@ namespace Illuminate\Database\Eloquent {
         protected array $selects = ['*'];
         protected array $joins = [];
         protected array $wheres = [];
+        protected array $whereIns = [];
         protected array $orders = [];
         protected array $withs = [];
         protected ?int $limit = null;
@@ -562,15 +567,56 @@ namespace Illuminate\Database\Eloquent {
             return $this;
         }
 
-        public function max(string $column) {
-            $sql = "SELECT MAX(`{$column}`) as max_val FROM `{$this->table}`";
+        public function whereIn(string $column, array $values): self {
+            $this->whereIns[] = [$column, array_values($values)];
+            return $this;
+        }
+
+        public function limit(int $limit): self {
+            $this->limit = $limit;
+            return $this;
+        }
+
+        public function delete(): int {
             $params = [];
-            if (!empty($this->wheres)) {
-                $sql .= " WHERE " . implode(" AND ", array_map(function ($w) use (&$params) {
-                    $params[] = $w[2];
-                    return "`{$w[0]}` {$w[1]} ?";
-                }, $this->wheres));
+            $sql = "DELETE FROM `{$this->table}`" . $this->compileWhereClause($params);
+            $stmt = FairShareDB::pdo()->prepare($sql);
+            $stmt->execute($params);
+            return $stmt->rowCount();
+        }
+
+        protected function compileWhereClause(array &$params): string {
+            $parts = [];
+            foreach ($this->wheres as $w) {
+                $params[] = $w[2];
+                $col = $w[0];
+                if (is_string($col) && strpos($col, '.') === false) {
+                    $col = "`{$col}`";
+                }
+                $parts[] = "{$col} {$w[1]} ?";
             }
+            foreach ($this->whereIns as $in) {
+                $vals = $in[1];
+                if (empty($vals)) {
+                    $parts[] = "1 = 0";
+                    continue;
+                }
+                $col = $in[0];
+                if (strpos($col, '.') === false) {
+                    $col = "`{$col}`";
+                }
+                $placeholders = implode(', ', array_fill(0, count($vals), '?'));
+                foreach ($vals as $v) {
+                    $params[] = $v;
+                }
+                $parts[] = "{$col} IN ({$placeholders})";
+            }
+            return empty($parts) ? '' : ' WHERE ' . implode(' AND ', $parts);
+        }
+
+        public function max(string $column) {
+            $params = [];
+            $sql = "SELECT MAX(`{$column}`) as max_val FROM `{$this->table}`" . $this->compileWhereClause($params);
             $stmt = FairShareDB::pdo()->prepare($sql);
             $stmt->execute($params);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -587,14 +633,7 @@ namespace Illuminate\Database\Eloquent {
             }
 
             $params = [];
-            if (!empty($this->wheres)) {
-                $sql .= " WHERE " . implode(" AND ", array_map(function ($w) use (&$params) {
-                    $params[] = $w[2];
-                    $col = $w[0];
-                    if (is_string($col) && strpos($col, '.') === false) $col = "`{$col}`";
-                    return "{$col} {$w[1]} ?";
-                }, $this->wheres));
-            }
+            $sql .= $this->compileWhereClause($params);
             if (!empty($this->orders)) {
                 $sql .= " ORDER BY " . implode(", ", array_map(function ($o) {
                     $col = $o[0];
@@ -665,7 +704,8 @@ namespace Illuminate\Database\Eloquent {
         public function getTable(): string {
             if ($this->table) return $this->table;
             $base = basename(str_replace('\\', '/', get_class($this)));
-            return strtolower($base) . 's';
+            $snake = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $base));
+            return $snake . 's';
         }
 
         public static function query(): Builder {
@@ -713,9 +753,25 @@ namespace Illuminate\Database\Eloquent {
             return static::query()->select(...$columns);
         }
 
+        protected function serializeAttributeValue($val) {
+            if (is_array($val)) {
+                return json_encode($val);
+            }
+            if (is_bool($val)) {
+                return $val ? 1 : 0;
+            }
+            if ($val instanceof \DateTimeInterface) {
+                return $val->format('Y-m-d H:i:s');
+            }
+            return $val;
+        }
+
         public static function create(array $attributes = []): static {
             $inst = new static();
             $fillable = array_intersect_key($attributes, array_flip($inst->fillable));
+            foreach ($fillable as $col => $val) {
+                $fillable[$col] = $inst->serializeAttributeValue($val);
+            }
             
             $cols = array_keys($fillable);
             $placeholders = array_fill(0, count($cols), '?');
@@ -740,8 +796,9 @@ namespace Illuminate\Database\Eloquent {
             $sets = [];
             $vals = [];
             foreach ($fillable as $col => $val) {
+                $serialized = $this->serializeAttributeValue($val);
                 $sets[] = "`{$col}` = ?";
-                $vals[] = $val;
+                $vals[] = $serialized;
                 $this->attributes[$col] = $val;
             }
             $vals[] = $this->attributes[$this->primaryKey];
@@ -791,6 +848,7 @@ namespace Illuminate\Database\Eloquent {
                     return $val ? Carbon::parse($val) : null;
                 }
                 if ($cast === 'integer') return (int) $val;
+                if ($cast === 'float' || $cast === 'double' || str_starts_with((string)$cast, 'decimal:')) return $val === null ? null : (float) $val;
                 if ($cast === 'boolean') return (bool) $val;
                 if ($cast === 'array' || $cast === 'json') return is_array($val) ? $val : json_decode($val ?: '[]', true);
             }
@@ -827,6 +885,29 @@ namespace Illuminate\Database\Eloquent {
                 $relatedPivotKey = 'team_id';
             }
             return new BelongsToMany($this, $related, $pivotTable, $foreignPivotKey, $relatedPivotKey);
+        }
+
+        public function load(...$relations): self {
+            if (count($relations) === 1 && is_array($relations[0])) {
+                $relations = $relations[0];
+            }
+            foreach ($relations as $relation) {
+                $this->loadRelation($relation);
+            }
+            return $this;
+        }
+
+        public function loadMissing(...$relations): self {
+            if (count($relations) === 1 && is_array($relations[0])) {
+                $relations = $relations[0];
+            }
+            foreach ($relations as $relation) {
+                $root = explode('.', (string) $relation, 2)[0];
+                if (!array_key_exists($root, $this->relations)) {
+                    $this->loadRelation($relation);
+                }
+            }
+            return $this;
         }
 
         public function loadRelation($name) {
@@ -1001,14 +1082,22 @@ namespace Illuminate\Http {
 
                 if ($val !== null && trim((string)$val) !== '') {
                     foreach ($ruleList as $r) {
-                        if ($r === 'integer' && !is_numeric($val)) {
+                        if (!is_string($r)) {
+                            continue;
+                        }
+                        if ($r === 'integer' && filter_var($val, FILTER_VALIDATE_INT) === false) {
                             $errors[$field] = "The {$field} must be an integer.";
                         } elseif (strpos($r, 'between:') === 0) {
                             list($min, $max) = explode(',', substr($r, 8));
-                            if ($val < $min || $val > $max) {
+                            if (!is_numeric($val) || (float)$val < (float)$min || (float)$val > (float)$max) {
                                 $errors[$field] = "The {$field} must be between {$min} and {$max}.";
                             }
-                        } elseif (strpos($r, 'max:') === 0 && is_numeric($val) && strlen($val) > (int)substr($r, 4)) {
+                        } elseif (strpos($r, 'in:') === 0) {
+                            $allowed = explode(',', substr($r, 3));
+                            if (!in_array((string)$val, $allowed, true)) {
+                                $errors[$field] = "The selected {$field} is invalid.";
+                            }
+                        } elseif (strpos($r, 'max:') === 0 && in_array('string', $ruleList, true) && strlen((string)$val) > (int)substr($r, 4)) {
                             $errors[$field] = "The {$field} cannot exceed " . substr($r, 4) . " characters.";
                         }
                     }
@@ -1214,9 +1303,9 @@ function fairshare_route(string $name, $params = []): string {
         
         // F6 Tasks
         case 'tasks.teams': return $base . '/tasks/teams';
-        case 'tasks.index': return $base . '/tasks/' . ($params['team'] ?? $params[0] ?? '');
-        case 'tasks.create': return $base . '/tasks/' . ($params['team'] ?? $params[0] ?? '') . '/create';
-        case 'tasks.store': return $base . '/tasks/' . ($params['team'] ?? $params[0] ?? '');
+        case 'tasks.index': return $base . '/tasks/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '');
+        case 'tasks.create': return $base . '/tasks/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/create';
+        case 'tasks.store': return $base . '/tasks/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '');
         case 'tasks.edit': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/edit';
         case 'tasks.update': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '');
         case 'tasks.updateStatus': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/status';
@@ -1228,19 +1317,42 @@ function fairshare_route(string $name, $params = []): string {
         case 'verifications.verify': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/verify';
         case 'verifications.return': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/return';
 
+        // F8 Workload Balance Advisor
+        case 'workload.teams': return $base . '/workload';
+        case 'workload.index': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/workload';
+        case 'workload.thresholds': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/workload/thresholds';
+
+        // F9 Shared-Task Contribution Split
+        case 'splits.teams': return $base . '/splits';
+        case 'splits.index': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/splits';
+        case 'splits.declare': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/splits';
+        case 'splits.confirm': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/splits/confirm';
+        case 'splits.dispute': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/splits/dispute';
+
+        // F10 Handover Credit Log
+        case 'handovers.teams': return $base . '/handovers';
+        case 'handovers.index': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/handovers';
+        case 'handovers.store': return $base . '/tasks/' . ($params['id'] ?? $params[0] ?? '') . '/handover';
+
         // F11 Evidence
         case 'evidence.tasks': return $base . '/evidence/tasks';
         case 'evidence.index': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '');
         case 'evidence.create': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '') . '/create';
         case 'evidence.store': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '');
+<<<<<<< HEAD
         case 'evidence.destroy': return $base . '/evidence/' . ($params['id'] ?? $params[0] ?? '') . '/' . ($params['taskId'] ?? $params[1] ?? '');
         case 'evidence.download': return $base . '/evidence/' . ($params['id'] ?? $params[0] ?? '') . '/' . ($params['taskId'] ?? $params[1] ?? '') . '/download';
+=======
+        case 'evidence.destroy': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '') . '/' . ($params['id'] ?? $params[1] ?? '');
+        case 'evidence.download': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '') . '/' . ($params['id'] ?? $params[1] ?? '') . '/download';
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
 
         // F12 Time Logging
         case 'time-logs.index': return $base . '/time-logs';
         case 'time-logs.create': return $base . '/time-logs/create';
         case 'time-logs.store': return $base . '/time-logs';
         case 'time-logs.approve': return $base . '/time-logs/' . ($params['timeLog'] ?? $params['id'] ?? $params[0] ?? '') . '/approve';
+<<<<<<< HEAD
 
         // F13 Meeting Attendance and Action Items
         case 'meetings.teams': return $base . '/meetings';
@@ -1255,22 +1367,35 @@ function fairshare_route(string $name, $params = []): string {
         case 'meetings.actionItems.convert':
             return $base . '/meetings/' . ($params['meetingId'] ?? $params['meeting'] ?? $params[0] ?? '') . '/action-items/' . ($params['actionItemId'] ?? $params['item'] ?? $params[1] ?? '') . '/convert';
 
+=======
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
         // F1 Courses
         case 'courses.index': return $base . '/courses';
         case 'courses.create': return $base . '/courses/create';
         case 'courses.store': return $base . '/courses';
         case 'courses.edit': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '') . '/edit';
         case 'courses.update': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '');
+<<<<<<< HEAD
                 // F5 Team Pulse (Member 1)
         case 'pulse.teams': return $base . '/pulse';
         case 'pulse.show': return $base . '/pulse/' . ($params['id'] ?? $params[0] ?? '');
         // F16 Peer Evaluations (Member 4)
+=======
+        // F5 Team Pulse (Member 1)
+        case 'pulse.teams': return $base . '/pulse';
+        case 'pulse.show': return $base . '/pulse/' . ($params['id'] ?? $params[0] ?? '');
+
+        // F16 & F17 Peer Evaluations + Integrity Checks (Member 4)
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
         case 'evaluations.index': return $base . '/evaluations';
         case 'evaluations.create': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '');
         case 'evaluations.store': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '');
         case 'evaluations.show': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '') . '/receipt';
         case 'evaluations.toggleStatus': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '') . '/status';
+        case 'evaluations.checkIntegrity': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '') . '/check-integrity';
+        case 'evaluations.reviewFlag': return $base . '/evaluations/flags/' . ($params['flagId'] ?? $params[0] ?? '') . '/review';
         case 'evaluations.storeRound': return $base . '/evaluations/rounds';
+        case 'evaluations.seedDemo': return $base . '/evaluations/seed-demo';
         case 'evaluations.resetDemo': return $base . '/evaluations/reset-demo';
         default: return $base . '/' . $name;
     }
@@ -1436,7 +1561,7 @@ function fairshare_render_view(string $viewPath, array $data = []): string {
     }
 
     // Clear flash session data once consumed
-    unset($_SESSION['success'], $_SESSION['error'], $_SESSION['errors'], $_SESSION['old_input']);
+    unset($_SESSION['success'], $_SESSION['error'], $_SESSION['info'], $_SESSION['status'], $_SESSION['errors'], $_SESSION['old_input']);
 
     return $output;
 }
@@ -1488,7 +1613,7 @@ function handleStandaloneRequest(): void {
         }
 
         // 2. User Switcher
-        if ($path === '/user/switch' && $method === 'POST') {
+        if (in_array($path, ['/user/switch', '/switch-user'], true) && $method === 'POST') {
             $userId = (int) $request->input('user_id', 1);
             $_SESSION['active_user_id'] = $userId;
             $user = \App\Models\User::find($userId);
@@ -1498,14 +1623,14 @@ function handleStandaloneRequest(): void {
         }
 
         // 3. F6 Tasks
-        if ($path === '/tasks/teams' && $method === 'GET') {
+        if (in_array($path, ['/tasks/teams', '/tasks'], true) && $method === 'GET') {
             $c = new \App\Http\Controllers\TaskController();
             echo $c->teams()->render();
             return;
         }
 
-        if (preg_match('#^/tasks/(\d+)$#', $path, $m)) {
-            $teamId = (int) $m[1];
+        if (preg_match('#^/(?:tasks/(\d+)|teams/(\d+)/tasks)$#', $path, $m) && in_array($method, ['GET', 'POST'], true)) {
+            $teamId = (int) ($m[1] !== '' ? $m[1] : $m[2]);
             $c = new \App\Http\Controllers\TaskController();
             if ($method === 'GET') {
                 echo $c->index($teamId)->render();
@@ -1516,8 +1641,8 @@ function handleStandaloneRequest(): void {
             }
         }
 
-        if (preg_match('#^/tasks/(\d+)/create$#', $path, $m) && $method === 'GET') {
-            $teamId = (int) $m[1];
+        if (preg_match('#^/(?:tasks/(\d+)/create|teams/(\d+)/tasks/create)$#', $path, $m) && $method === 'GET') {
+            $teamId = (int) ($m[1] !== '' ? $m[1] : $m[2]);
             $c = new \App\Http\Controllers\TaskController();
             echo $c->create($teamId)->render();
             return;
@@ -1552,7 +1677,7 @@ function handleStandaloneRequest(): void {
         }
 
         // 4. F11 Evidence Vault
-        if ($path === '/evidence/tasks' && $method === 'GET') {
+        if (in_array($path, ['/evidence/tasks', '/evidence'], true) && $method === 'GET') {
             $c = new \App\Http\Controllers\EvidenceController();
             echo $c->tasks()->render();
             return;
@@ -1578,16 +1703,16 @@ function handleStandaloneRequest(): void {
         }
 
         if (preg_match('#^/evidence/(\d+)/(\d+)$#', $path, $m) && $method === 'DELETE') {
-            $id = (int) $m[1];
-            $taskId = (int) $m[2];
+            $taskId = (int) $m[1];
+            $id = (int) $m[2];
             $c = new \App\Http\Controllers\EvidenceController();
-            $c->destroy($id, $taskId)->send();
+            $c->destroy($taskId, $id)->send();
             return;
         }
 
         if (preg_match('#^/evidence/(\d+)/(\d+)/download$#', $path, $m) && $method === 'GET') {
-            $id = (int) $m[1];
-            $taskId = (int) $m[2];
+            $taskId = (int) $m[1];
+            $id = (int) $m[2];
             $c = new \App\Http\Controllers\EvidenceController();
             $res = $c->download($taskId, $id);
             if ($res instanceof BinaryFileResponse) {
@@ -1622,6 +1747,7 @@ function handleStandaloneRequest(): void {
             $c->approve($timeLog)->send();
             return;
         }
+<<<<<<< HEAD
 
         // 6. F13 Meeting Attendance and Action Items
         if ($path === '/meetings' && $method === 'GET') {
@@ -1684,6 +1810,8 @@ function handleStandaloneRequest(): void {
             return;
         }
 
+=======
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
                 // F1 Courses
         if ($path === '/courses' && $method === 'GET') {
             $c = new \App\Http\Controllers\CourseController();
@@ -1763,6 +1891,12 @@ function handleStandaloneRequest(): void {
             return;
         }
 
+        if ($path === '/evaluations/seed-demo' && $method === 'POST') {
+            $c = new \App\Http\Controllers\PeerRatingController();
+            $c->seedDemoRatings()->send();
+            return;
+        }
+
         if ($path === '/evaluations/reset-demo' && $method === 'POST') {
             $c = new \App\Http\Controllers\PeerRatingController();
             $c->resetDemoRatings()->send();
@@ -1782,6 +1916,20 @@ function handleStandaloneRequest(): void {
             return;
         }
 
+        if (preg_match('#^/evaluations/(\d+)/check-integrity$#', $path, $m) && $method === 'POST') {
+            $roundId = (int) $m[1];
+            $c = new \App\Http\Controllers\PeerRatingController();
+            $c->checkIntegrity($roundId)->send();
+            return;
+        }
+
+        if (preg_match('#^/evaluations/flags/(\d+)/review$#', $path, $m) && $method === 'POST') {
+            $flagId = (int) $m[1];
+            $c = new \App\Http\Controllers\PeerRatingController();
+            $c->reviewFlag($flagId)->send();
+            return;
+        }
+
         // 6. F7 Peer-Verified Completion
         if ($path === '/verifications' && $method === 'GET') {
             $c = new \App\Http\Controllers\TaskVerificationController();
@@ -1789,8 +1937,8 @@ function handleStandaloneRequest(): void {
             return;
         }
 
-        if (preg_match('#^/verifications/(\d+)$#', $path, $m) && $method === 'GET') {
-            $teamId = (int) $m[1];
+        if (preg_match('#^/(?:teams/(\d+)/verifications|verifications/(\d+))$#', $path, $m) && $method === 'GET') {
+            $teamId = (int) ($m[1] !== '' ? $m[1] : $m[2]);
             $c = new \App\Http\Controllers\TaskVerificationController();
             echo $c->index($teamId)->render();
             return;
@@ -1807,6 +1955,83 @@ function handleStandaloneRequest(): void {
             $taskId = (int) $m[1];
             $c = new \App\Http\Controllers\TaskVerificationController();
             $c->returnTask($request, $taskId)->send();
+            return;
+        }
+
+        // 7. F8 Workload Balance Advisor
+        if ($path === '/workload' && $method === 'GET') {
+            $c = new \App\Http\Controllers\WorkloadController();
+            echo $c->teams()->render();
+            return;
+        }
+
+        if (preg_match('#^/(?:teams/(\d+)/workload|workload/(\d+))$#', $path, $m) && $method === 'GET') {
+            $teamId = (int) ($m[1] !== '' ? $m[1] : $m[2]);
+            $c = new \App\Http\Controllers\WorkloadController();
+            echo $c->index($teamId)->render();
+            return;
+        }
+
+        if (preg_match('#^/teams/(\d+)/workload/thresholds$#', $path, $m) && $method === 'POST') {
+            $teamId = (int) $m[1];
+            $c = new \App\Http\Controllers\WorkloadController();
+            $c->updateThresholds($request, $teamId)->send();
+            return;
+        }
+
+        // 8. F9 Shared-Task Contribution Split
+        if ($path === '/splits' && $method === 'GET') {
+            $c = new \App\Http\Controllers\ContributionSplitController();
+            echo $c->teams()->render();
+            return;
+        }
+
+        if (preg_match('#^/(?:teams/(\d+)/splits|splits/(\d+))$#', $path, $m) && $method === 'GET') {
+            $teamId = (int) ($m[1] !== '' ? $m[1] : $m[2]);
+            $c = new \App\Http\Controllers\ContributionSplitController();
+            echo $c->index($teamId)->render();
+            return;
+        }
+
+        if (preg_match('#^/tasks/(\d+)/splits$#', $path, $m) && $method === 'POST') {
+            $taskId = (int) $m[1];
+            $c = new \App\Http\Controllers\ContributionSplitController();
+            $c->declareSplit($request, $taskId)->send();
+            return;
+        }
+
+        if (preg_match('#^/tasks/(\d+)/splits/confirm$#', $path, $m) && $method === 'POST') {
+            $taskId = (int) $m[1];
+            $c = new \App\Http\Controllers\ContributionSplitController();
+            $c->confirm($request, $taskId)->send();
+            return;
+        }
+
+        if (preg_match('#^/tasks/(\d+)/splits/dispute$#', $path, $m) && $method === 'POST') {
+            $taskId = (int) $m[1];
+            $c = new \App\Http\Controllers\ContributionSplitController();
+            $c->dispute($request, $taskId)->send();
+            return;
+        }
+
+        // 9. F10 Handover Credit Log
+        if ($path === '/handovers' && $method === 'GET') {
+            $c = new \App\Http\Controllers\TaskHandoverController();
+            echo $c->teams()->render();
+            return;
+        }
+
+        if (preg_match('#^/(?:teams/(\d+)/handovers|handovers/(\d+))$#', $path, $m) && $method === 'GET') {
+            $teamId = (int) ($m[1] !== '' ? $m[1] : $m[2]);
+            $c = new \App\Http\Controllers\TaskHandoverController();
+            echo $c->index($teamId)->render();
+            return;
+        }
+
+        if (preg_match('#^/tasks/(\d+)/handover$#', $path, $m) && $method === 'POST') {
+            $taskId = (int) $m[1];
+            $c = new \App\Http\Controllers\TaskHandoverController();
+            $c->store($request, $taskId)->send();
             return;
         }
         http_response_code(404);

@@ -33,6 +33,15 @@
                 <a href="{{ route('verifications.index', $team->id) }}" class="btn btn-outline-success">
                     Peer Verification (F7)
                 </a>
+                <a href="{{ route('workload.index', $team->id) }}" class="btn btn-outline-warning text-dark">
+                    Workload Advisor (F8)
+                </a>
+                <a href="{{ route('splits.index', $team->id) }}" class="btn btn-outline-info text-dark">
+                    Task Splits (F9)
+                </a>
+                <a href="{{ route('handovers.index', $team->id) }}" class="btn btn-outline-dark">
+                    Handover Log (F10)
+                </a>
                 <a href="{{ route('evidence.tasks') }}" class="btn btn-outline-secondary">
                     Evidence Vault (F11)
                 </a>
@@ -73,6 +82,52 @@
         </div>
     </div>
 </div>
+
+@if(!empty($canViewWorkloadWarnings) && !empty($workloadReport['has_imbalance']))
+    <div class="alert alert-danger shadow-sm mb-4" role="alert">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <strong>F8 Workload Imbalance Warning (Equal share: {{ $workloadReport['equal_share'] }}%)</strong>
+            <a href="{{ route('workload.index', $team->id) }}" class="btn btn-sm btn-outline-dark">
+                Configure Thresholds &amp; Details &rarr;
+            </a>
+        </div>
+        <ul class="mb-0 small">
+            @foreach($workloadReport['flagged_members'] as $flagged)
+                <li>
+                    <strong>{{ $flagged['name'] }}</strong>:
+                    @if($flagged['flag'] === \App\Services\WorkloadBalanceService::FLAG_HERO)
+                        <span class="badge bg-danger">Carrying the team (Hero)</span>
+                    @else
+                        <span class="badge bg-warning text-dark">Low contribution (Free-rider risk)</span>
+                    @endif
+                    &mdash; {{ $flagged['share'] }}% share ({{ $flagged['deviation'] >= 0 ? '+' : '' }}{{ $flagged['deviation'] }}% vs equal share)
+                </li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
+@if(!empty($canViewWorkloadWarnings) && isset($disputedSplitTasks) && $disputedSplitTasks->count() > 0)
+    <div class="alert alert-danger shadow-sm mb-4" role="alert">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <strong>F9 Disputed Contribution Split Flagged ({{ $disputedSplitTasks->count() }})</strong>
+            <a href="{{ route('splits.index', $team->id) }}" class="btn btn-sm btn-outline-dark">
+                Review Splits &rarr;
+            </a>
+        </div>
+        <ul class="mb-0 small">
+            @foreach($disputedSplitTasks as $disputedTask)
+                <li>
+                    <strong>{{ $disputedTask->title }}</strong> &mdash;
+                    @php $spIdx = 0; $spTotal = $disputedTask->contributionSplits->count(); @endphp
+                    @foreach($disputedTask->contributionSplits as $sp)
+                        {{ $sp->user->name ?? ('User #' . $sp->user_id) }} ({{ number_format((float) $sp->declared_percent, 0) }}% - {{ ucfirst($sp->status) }})@if(++$spIdx < $spTotal), @endif
+                    @endforeach
+                </li>
+            @endforeach
+        </ul>
+    </div>
+@endif
 
 <!-- 4-Column Kanban Board -->
 <div class="row g-3">
@@ -158,6 +213,23 @@
                                         </span>
                                     @else
                                         <span class="badge bg-warning text-dark">Unassigned</span>
+                                    @endif
+                                    @if($task->hasContributionSplit())
+                                        @php $splitStatus = $task->contributionSplitStatus(); @endphp
+                                        <a href="{{ route('splits.index', $team->id) }}" class="text-decoration-none ms-1">
+                                            @if($splitStatus === \App\Models\ContributionSplit::STATUS_CONFIRMED)
+                                                <span class="badge bg-success">Split Confirmed</span>
+                                            @elseif($splitStatus === \App\Models\ContributionSplit::STATUS_DISPUTED)
+                                                <span class="badge bg-danger">Split Disputed</span>
+                                            @else
+                                                <span class="badge bg-warning text-dark">Split Pending</span>
+                                            @endif
+                                        </a>
+                                    @endif
+                                    @if($task->hasHandovers())
+                                        <a href="{{ route('handovers.index', $team->id) }}" class="text-decoration-none ms-1" title="View immutable handover credit history (F10)">
+                                            <span class="badge bg-info text-dark">Handover ({{ $task->handovers->count() }})</span>
+                                        </a>
                                     @endif
                                 </div>
                                 <div>

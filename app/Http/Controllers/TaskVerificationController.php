@@ -47,7 +47,7 @@ class TaskVerificationController extends Controller
         $activeUserId = session('active_user_id');
         $activeUser = $activeUserId ? User::find($activeUserId) : null;
 
-        $tasks = Task::with(['assignee', 'verifier', 'evidenceFiles', 'verifications'])
+        $tasks = Task::with(['assignee', 'verifier', 'evidenceFiles', 'verifications', 'contributionSplits', 'handovers'])
             ->where('team_id', $teamId)
             ->orderBy('due_date')
             ->orderByDesc('difficulty_weight')
@@ -57,30 +57,55 @@ class TaskVerificationController extends Controller
         $verifiedTasks = $tasks->filter(fn ($t) => $t->isVerified());
 
         $totalWeight = $tasks->sum('difficulty_weight');
-        $verifiedWeight = $verifiedTasks->sum('difficulty_weight');
-        $unverifiedWeight = max(0, $totalWeight - $verifiedWeight);
 
         $members = $team->members;
         if ($team->leader && !$members->contains('id', $team->leader->id)) {
             $members->push($team->leader);
         }
 
-        // Compute fairness score contribution per member: ONLY verified tasks count
+        // Compute fairness score contribution per member: ONLY verified tasks count (with F9 confirmed splits & F10 handovers)
+        $verifiedPointsByMember = [];
+        $pendingPointsByMember = [];
+        $verifiedCountByMember = [];
+        foreach ($members as $member) {
+            $mid = (int) $member->id;
+            $verifiedPointsByMember[$mid] = 0.0;
+            $pendingPointsByMember[$mid] = 0.0;
+            $verifiedCountByMember[$mid] = 0;
+        }
+
+        foreach ($tasks as $task) {
+            $allocation = $task->memberWeightAllocation();
+            $isVerified = $task->isVerified();
+            foreach ($allocation as $uid => $allocatedWeight) {
+                $uid = (int) $uid;
+                if (!isset($verifiedPointsByMember[$uid])) {
+                    continue;
+                }
+                if ($isVerified) {
+                    $verifiedPointsByMember[$uid] += (float) $allocatedWeight;
+                    $verifiedCountByMember[$uid]++;
+                } else {
+                    $pendingPointsByMember[$uid] += (float) $allocatedWeight;
+                }
+            }
+        }
+
+        $verifiedWeight = round(array_sum($verifiedPointsByMember), 2);
+        $unverifiedWeight = round(max(0.0, (float) $totalWeight - $verifiedWeight), 2);
+
         $memberFairness = [];
         foreach ($members as $member) {
-            $memberTasks = $tasks->where('assignee_id', $member->id);
-            $memberVerified = $memberTasks->filter(fn ($t) => $t->isVerified());
-            $memberPending = $memberTasks->filter(fn ($t) => !$t->isVerified());
-
-            $verifiedPoints = (int) $memberVerified->sum('difficulty_weight');
-            $pendingPoints = (int) $memberPending->sum('difficulty_weight');
+            $mid = (int) $member->id;
+            $verifiedPoints = round($verifiedPointsByMember[$mid], 2);
+            $pendingPoints = round($pendingPointsByMember[$mid], 2);
             $fairnessShare = $verifiedWeight > 0 ? round(($verifiedPoints / $verifiedWeight) * 100, 1) : 0;
 
             $memberFairness[] = [
                 'member' => $member,
                 'verified_points' => $verifiedPoints,
                 'pending_points' => $pendingPoints,
-                'verified_count' => $memberVerified->count(),
+                'verified_count' => $verifiedCountByMember[$mid],
                 'fairness_share' => $fairnessShare,
             ];
         }
