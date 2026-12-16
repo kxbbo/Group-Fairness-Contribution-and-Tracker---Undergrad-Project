@@ -137,6 +137,7 @@ class TimeLogController extends Controller
         $timeLog->update([
             'status' => 'approved',
             'approved_by' => $userId,
+            'approved_at' => Carbon::now(),
         ]);
 
         return back()->with('success', 'Time log approved successfully.');

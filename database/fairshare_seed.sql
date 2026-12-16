@@ -9,12 +9,12 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- 1. Seed Users (1 Admin, 1 Instructor, 4 Students for Team FairShare)
 -- Default bcrypt hashes for password: "password123"
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `role`, `skills`, `availability`) VALUES
-(1, 'System Administrator', 'admin@fairshare.edu', '$2y$12$e80yqRkOsqaB6j9M.s.j5OCzF86m845N3Jp26N7lQoQ.F4uJ7bKeq', 'admin', NULL, NULL),
-(2, 'Dr. Sarah Mitchell', 'instructor@fairshare.edu', '$2y$12$e80yqRkOsqaB6j9M.s.j5OCzF86m845N3Jp26N7lQoQ.F4uJ7bKeq', 'instructor', NULL, NULL),
-(3, 'Alex Johnson', 'alex@student.edu', '$2y$12$e80yqRkOsqaB6j9M.s.j5OCzF86m845N3Jp26N7lQoQ.F4uJ7bKeq', 'student', '["Project Management", "Backend", "Laravel"]', '{"monday": ["10:00-14:00"], "wednesday": ["12:00-16:00"]}'),
-(4, 'Brian Chen', 'brian@student.edu', '$2y$12$e80yqRkOsqaB6j9M.s.j5OCzF86m845N3Jp26N7lQoQ.F4uJ7bKeq', 'student', '["Backend", "Database", "MySQL"]', '{"tuesday": ["14:00-18:00"], "thursday": ["10:00-14:00"]}'),
-(5, 'Clara Oswald', 'clara@student.edu', '$2y$12$e80yqRkOsqaB6j9M.s.j5OCzF86m845N3Jp26N7lQoQ.F4uJ7bKeq', 'student', '["Frontend", "Bootstrap", "Chart.js"]', '{"monday": ["12:00-16:00"], "friday": ["09:00-13:00"]}'),
-(6, 'David Kim', 'david@student.edu', '$2y$12$e80yqRkOsqaB6j9M.s.j5OCzF86m845N3Jp26N7lQoQ.F4uJ7bKeq', 'student', '["Machine Learning", "Python", "FastAPI"]', '{"wednesday": ["14:00-18:00"], "friday": ["14:00-18:00"]}');
+(1, 'System Administrator', 'admin@fairshare.edu', '$2y$12$GJr8BDkRfJoV7mTWHMyg/O6xpaHrvcctseFac4nQk3gCMKo6PnxDe', 'admin', NULL, NULL),
+(2, 'Dr. Sarah Mitchell', 'instructor@fairshare.edu', '$2y$12$GJr8BDkRfJoV7mTWHMyg/O6xpaHrvcctseFac4nQk3gCMKo6PnxDe', 'instructor', NULL, NULL),
+(3, 'Alex Johnson', 'alex@student.edu', '$2y$12$GJr8BDkRfJoV7mTWHMyg/O6xpaHrvcctseFac4nQk3gCMKo6PnxDe', 'student', '["Project Management", "Backend", "Laravel"]', '{"monday": ["10:00-14:00"], "wednesday": ["12:00-16:00"]}'),
+(4, 'Brian Chen', 'brian@student.edu', '$2y$12$GJr8BDkRfJoV7mTWHMyg/O6xpaHrvcctseFac4nQk3gCMKo6PnxDe', 'student', '["Backend", "Database", "MySQL"]', '{"tuesday": ["14:00-18:00"], "thursday": ["10:00-14:00"]}'),
+(5, 'Clara Oswald', 'clara@student.edu', '$2y$12$GJr8BDkRfJoV7mTWHMyg/O6xpaHrvcctseFac4nQk3gCMKo6PnxDe', 'student', '["Frontend", "Bootstrap", "Chart.js"]', '{"monday": ["12:00-16:00"], "friday": ["09:00-13:00"]}'),
+(6, 'David Kim', 'david@student.edu', '$2y$12$GJr8BDkRfJoV7mTWHMyg/O6xpaHrvcctseFac4nQk3gCMKo6PnxDe', 'student', '["Machine Learning", "Python", "FastAPI"]', '{"wednesday": ["14:00-18:00"], "friday": ["14:00-18:00"]}');
 
 -- 2. Seed Course
 INSERT INTO `courses` (`id`, `instructor_id`, `code`, `title`, `description`, `team_size_min`, `team_size_max`, `evaluation_rounds_count`, `formula_weights`) VALUES
@@ -67,19 +67,26 @@ INSERT INTO `evidence_files` (`id`, `task_id`, `uploader_id`, `file_name`, `file
 (2, 2, 4, 'KanbanBoard.php', 'uploads/evidence/2/KanbanBoard.php', 8192, 'text/x-php', 1, 'ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb', 'PHP view for weighted task board.');
 
 -- 11. Seed Time Logs
-INSERT INTO `time_logs` (`id`, `user_id`, `task_id`, `start_time`, `end_time`, `minutes`, `work_description`, `approved_by`, `approved_at`, `plausibility_flag`, `plausibility_reason`) VALUES
-(1, 3, 1, '2026-11-09 10:00:00', '2026-11-09 13:00:00', 180, 'Built CourseController and form request validation.', 3, NOW(), 0, NULL),
-(2, 4, 2, '2026-11-09 14:00:00', '2026-11-09 17:30:00', 210, 'Designed Task migration and Kanban UI.', 3, NOW(), 0, NULL);
+INSERT INTO `time_logs` (`id`, `user_id`, `task_id`, `start_time`, `end_time`, `duration_minutes`, `description`, `has_evidence`, `status`, `approved_by`, `approved_at`, `plausibility_flag`, `plausibility_reason`) VALUES
+(1, 3, 1, '2026-11-09 10:00:00', '2026-11-09 13:00:00', 180, 'Built CourseController and form request validation.', 1, 'approved', 3, NOW(), 0, NULL),
+(2, 4, 2, '2026-11-09 14:00:00', '2026-11-09 17:30:00', 210, 'Designed Task migration and Kanban UI.', 1, 'approved', 3, NOW(), 0, NULL);
 
 -- 12. Seed Meetings and Attendance
-INSERT INTO `meetings` (`id`, `team_id`, `title`, `agenda`, `check_in_code`, `code_expires_at`, `starts_at`) VALUES
-(1, 1, 'Sprint 1 Kickoff Meeting', 'Assign roles, review SRS and set up Git repository.', 'SEC894', DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW());
+INSERT INTO `meetings` (`id`, `team_id`, `title`, `agenda`, `minutes`, `check_in_code`, `code_expires_at`, `starts_at`) VALUES
+(1, 1, 'Sprint 1 Kickoff Meeting', 'Assign roles, review SRS and set up Git repository.', 'Agreed to keep the task board updated and review evidence before the next sprint.', 'SEC894', DATE_ADD(NOW(), INTERVAL 7 DAY), DATE_SUB(NOW(), INTERVAL 7 DAY)),
+(2, 1, 'F13 Attendance Check-in Demo', 'Use the rotating code to check in, then try rotating the code as team leader.', NULL, 'F13DEMO', DATE_ADD(NOW(), INTERVAL 7 DAY), NOW());
 
 INSERT INTO `meeting_attendances` (`meeting_id`, `user_id`, `status`) VALUES
 (1, 3, 'present'),
 (1, 4, 'present'),
 (1, 5, 'present'),
 (1, 6, 'present');
+
+-- Leave meeting 2 attendance empty so members can test check-in using F13DEMO.
+-- Leave these action items unconverted so the leader can test creating tasks from them.
+INSERT INTO `meeting_action_items` (`id`, `meeting_id`, `converted_task_id`, `assignee_id`, `item_description`, `due_date`) VALUES
+(1, 2, NULL, 4, 'Review and update the database schema diagram', DATE_ADD(CURDATE(), INTERVAL 3 DAY)),
+(2, 2, NULL, 5, 'Prepare screenshots for the feature demonstration', DATE_ADD(CURDATE(), INTERVAL 5 DAY));
 
 -- 13. Seed Peer Evaluation Round
 INSERT INTO `peer_rounds` (`id`, `course_id`, `round_number`, `title`, `opens_at`, `closes_at`, `status`) VALUES

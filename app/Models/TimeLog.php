@@ -21,6 +21,9 @@ class TimeLog extends Model
         'has_evidence',
         'status',
         'approved_by',
+        'approved_at',
+        'plausibility_flag',
+        'plausibility_reason',
     ];
 
     protected function casts(): array
@@ -30,6 +33,8 @@ class TimeLog extends Model
             'end_time' => 'datetime',
             'duration_minutes' => 'integer',
             'has_evidence' => 'boolean',
+            'approved_at' => 'datetime',
+            'plausibility_flag' => 'boolean',
         ];
     }
 

@@ -48,6 +48,44 @@ class TimeLogTest extends TestCase
         $this->assertAuthenticatedAs($student);
     }
 
+    public function test_schema_upgrade_preserves_legacy_time_log_data(): void
+    {
+        Schema::drop('time_logs');
+        Schema::create('time_logs', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('task_id');
+            $table->dateTime('start_time');
+            $table->dateTime('end_time');
+            $table->unsignedInteger('minutes');
+            $table->text('work_description')->nullable();
+            $table->unsignedBigInteger('approved_by')->nullable();
+            $table->timestamps();
+        });
+
+        DB::table('time_logs')->insert([
+            'user_id' => 3,
+            'task_id' => 1,
+            'start_time' => '2026-11-09 10:00:00',
+            'end_time' => '2026-11-09 13:00:00',
+            'minutes' => 180,
+            'work_description' => 'Legacy log text.',
+            'approved_by' => 3,
+        ]);
+
+        $migration = require base_path('database/migrations/2026_12_08_101507_align_time_logs_schema.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('time_logs', [
+            'duration_minutes' => 180,
+            'description' => 'Legacy log text.',
+            'has_evidence' => false,
+            'status' => 'approved',
+        ]);
+        $this->assertFalse(Schema::hasColumn('time_logs', 'minutes'));
+        $this->assertFalse(Schema::hasColumn('time_logs', 'work_description'));
+    }
+
     public function test_student_can_create_a_valid_time_log(): void
     {
         $student = $this->createUser('Student');

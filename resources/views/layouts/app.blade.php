@@ -53,10 +53,12 @@
             <ul class="navbar-nav me-3">
                 <li class="nav-item"><a class="nav-link" href="{{ route('home') }}">Home</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('courses.index') }}"><strong>F1: Courses</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('pulse.teams') }}"><strong>F5: Team Pulse</strong></a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('tasks.teams') }}"><strong>F6: Task Board</strong></a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('verifications.teams') }}"><strong>F7: Peer Verification</strong></a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('evidence.tasks') }}"><strong>F11: Evidence Vault</strong></a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('time-logs.index') }}"><strong>F12: Time Logs</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('meetings.teams') }}"><strong>F13: Meetings</strong></a></li>
                 <li class="nav-item"><a class="nav-link" href="{{ route('evaluations.index') }}"><strong>F16: Peer Evaluations</strong></a></li>
             </ul>
 

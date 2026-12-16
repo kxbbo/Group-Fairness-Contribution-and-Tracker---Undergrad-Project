@@ -72,4 +72,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(EvidenceFile::class, 'uploader_id');
     }
+
+    public function meetingAttendances(): HasMany
+    {
+        return $this->hasMany(MeetingAttendance::class);
+    }
+
+    public function meetingActionItems(): HasMany
+    {
+        return $this->hasMany(MeetingActionItem::class, 'assignee_id');
+    }
 }

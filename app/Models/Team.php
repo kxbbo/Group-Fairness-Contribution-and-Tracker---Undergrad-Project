@@ -58,4 +58,9 @@ class Team extends Model
     {
         return $this->hasMany(Task::class);
     }
+
+    public function meetings(): HasMany
+    {
+        return $this->hasMany(Meeting::class);
+    }
 }

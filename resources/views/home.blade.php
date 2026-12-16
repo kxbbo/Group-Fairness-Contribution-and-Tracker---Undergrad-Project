@@ -56,6 +56,35 @@
 <section class="fs-section my-5 pt-4 border-top">
     <h2 class="mb-4">Implemented Features in this Workspace</h2>
     <div class="row g-4">
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm border-success">
+                <div class="card-header bg-success text-white">
+                    <span class="badge bg-light text-dark me-2">Sprint 1</span>
+                    <strong>F5: Team Pulse Dashboard (M1)</strong>
+                </div>
+
+                <div class="card-body">
+                    <p class="card-text">
+                        Monitor team progress and individual contributions.
+                    </p>
+
+                    <ul class="small">
+                        <li>Team members overview</li>
+                        <li>Weighted task progress</li>
+                        <li>Upcoming milestones</li>
+                        <li>Workload per member</li>
+                        <li>Latest 20 activity events</li>
+                    </ul>
+
+                    <a href="{{ route('pulse.teams') }}"
+                       class="btn btn-outline-success btn-sm">
+                        Open Team Pulse &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
         <div class="col-md-6 col-xl-3">
             <div class="card h-100 shadow-sm border-dark">
                 <div class="card-header bg-dark text-white">

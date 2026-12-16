@@ -1159,6 +1159,19 @@ function session($key = null, $default = null) {
     return $_SESSION[$key] ?? $default;
 }
 
+function auth() {
+    return new class {
+        public function id() {
+            return $_SESSION['active_user_id'] ?? 1;
+        }
+
+        public function user() {
+            $id = $this->id();
+            return \App\Models\User::find($id);
+        }
+    };
+}
+
 function old($key, $default = null) {
     return $_SESSION['old_input'][$key] ?? $default;
 }
@@ -1222,13 +1235,35 @@ function fairshare_route(string $name, $params = []): string {
         case 'evidence.store': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '');
         case 'evidence.destroy': return $base . '/evidence/' . ($params['id'] ?? $params[0] ?? '') . '/' . ($params['taskId'] ?? $params[1] ?? '');
         case 'evidence.download': return $base . '/evidence/' . ($params['id'] ?? $params[0] ?? '') . '/' . ($params['taskId'] ?? $params[1] ?? '') . '/download';
+
+        // F12 Time Logging
+        case 'time-logs.index': return $base . '/time-logs';
+        case 'time-logs.create': return $base . '/time-logs/create';
+        case 'time-logs.store': return $base . '/time-logs';
+        case 'time-logs.approve': return $base . '/time-logs/' . ($params['timeLog'] ?? $params['id'] ?? $params[0] ?? '') . '/approve';
+
+        // F13 Meeting Attendance and Action Items
+        case 'meetings.teams': return $base . '/meetings';
+        case 'meetings.index': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/meetings';
+        case 'meetings.create': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/meetings/create';
+        case 'meetings.store': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/meetings';
+        case 'meetings.show': return $base . '/meetings/' . ($params['meetingId'] ?? $params['meeting'] ?? $params[0] ?? '');
+        case 'meetings.rotateCode': return $base . '/meetings/' . ($params['meetingId'] ?? $params['meeting'] ?? $params[0] ?? '') . '/rotate-code';
+        case 'meetings.checkIn': return $base . '/meetings/' . ($params['meetingId'] ?? $params['meeting'] ?? $params[0] ?? '') . '/check-in';
+        case 'meetings.minutes': return $base . '/meetings/' . ($params['meetingId'] ?? $params['meeting'] ?? $params[0] ?? '') . '/minutes';
+        case 'meetings.actionItems.store': return $base . '/meetings/' . ($params['meetingId'] ?? $params['meeting'] ?? $params[0] ?? '') . '/action-items';
+        case 'meetings.actionItems.convert':
+            return $base . '/meetings/' . ($params['meetingId'] ?? $params['meeting'] ?? $params[0] ?? '') . '/action-items/' . ($params['actionItemId'] ?? $params['item'] ?? $params[1] ?? '') . '/convert';
+
         // F1 Courses
         case 'courses.index': return $base . '/courses';
         case 'courses.create': return $base . '/courses/create';
         case 'courses.store': return $base . '/courses';
         case 'courses.edit': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '') . '/edit';
         case 'courses.update': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '');
-
+                // F5 Team Pulse (Member 1)
+        case 'pulse.teams': return $base . '/pulse';
+        case 'pulse.show': return $base . '/pulse/' . ($params['id'] ?? $params[0] ?? '');
         // F16 Peer Evaluations (Member 4)
         case 'evaluations.index': return $base . '/evaluations';
         case 'evaluations.create': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '');
@@ -1560,6 +1595,95 @@ function handleStandaloneRequest(): void {
             }
             return;
         }
+
+        // 5. F12 Time Logging
+        if ($path === '/time-logs' && $method === 'GET') {
+            $c = new \App\Http\Controllers\TimeLogController();
+            echo $c->index()->render();
+            return;
+        }
+
+        if ($path === '/time-logs/create' && $method === 'GET') {
+            $c = new \App\Http\Controllers\TimeLogController();
+            echo $c->create()->render();
+            return;
+        }
+
+        if ($path === '/time-logs' && $method === 'POST') {
+            $c = new \App\Http\Controllers\TimeLogController();
+            $c->store($request)->send();
+            return;
+        }
+
+        if (preg_match('#^/time-logs/(\d+)/approve$#', $path, $m) && $method === 'POST') {
+            $timeLogId = (int) $m[1];
+            $timeLog = \App\Models\TimeLog::findOrFail($timeLogId);
+            $c = new \App\Http\Controllers\TimeLogController();
+            $c->approve($timeLog)->send();
+            return;
+        }
+
+        // 6. F13 Meeting Attendance and Action Items
+        if ($path === '/meetings' && $method === 'GET') {
+            $c = new \App\Http\Controllers\MeetingController();
+            echo $c->teams()->render();
+            return;
+        }
+
+        if (preg_match('#^/teams/(\d+)/meetings$#', $path, $m) && $method === 'GET') {
+            $c = new \App\Http\Controllers\MeetingController();
+            echo $c->index((int) $m[1])->render();
+            return;
+        }
+
+        if (preg_match('#^/teams/(\d+)/meetings/create$#', $path, $m) && $method === 'GET') {
+            $c = new \App\Http\Controllers\MeetingController();
+            echo $c->create((int) $m[1])->render();
+            return;
+        }
+
+        if (preg_match('#^/teams/(\d+)/meetings$#', $path, $m) && $method === 'POST') {
+            $c = new \App\Http\Controllers\MeetingController();
+            $c->store($request, (int) $m[1])->send();
+            return;
+        }
+
+        if (preg_match('#^/meetings/(\d+)/rotate-code$#', $path, $m) && $method === 'POST') {
+            $c = new \App\Http\Controllers\MeetingController();
+            $c->rotateCode((int) $m[1])->send();
+            return;
+        }
+
+        if (preg_match('#^/meetings/(\d+)/check-in$#', $path, $m) && $method === 'POST') {
+            $c = new \App\Http\Controllers\MeetingController();
+            $c->checkIn($request, (int) $m[1])->send();
+            return;
+        }
+
+        if (preg_match('#^/meetings/(\d+)/minutes$#', $path, $m) && in_array($method, ['POST', 'PUT'])) {
+            $c = new \App\Http\Controllers\MeetingController();
+            $c->updateMinutes($request, (int) $m[1])->send();
+            return;
+        }
+
+        if (preg_match('#^/meetings/(\d+)/action-items$#', $path, $m) && $method === 'POST') {
+            $c = new \App\Http\Controllers\MeetingController();
+            $c->storeActionItem($request, (int) $m[1])->send();
+            return;
+        }
+
+        if (preg_match('#^/meetings/(\d+)/action-items/(\d+)/convert$#', $path, $m) && $method === 'POST') {
+            $c = new \App\Http\Controllers\MeetingController();
+            $c->convertActionItem((int) $m[1], (int) $m[2])->send();
+            return;
+        }
+
+        if (preg_match('#^/meetings/(\d+)$#', $path, $m) && $method === 'GET') {
+            $c = new \App\Http\Controllers\MeetingController();
+            echo $c->show((int) $m[1])->render();
+            return;
+        }
+
                 // F1 Courses
         if ($path === '/courses' && $method === 'GET') {
             $c = new \App\Http\Controllers\CourseController();
@@ -1588,6 +1712,18 @@ function handleStandaloneRequest(): void {
         if (preg_match('#^/courses/(\d+)$#', $path, $m) && $method === 'PUT') {
             $c = new \App\Http\Controllers\CourseController();
             $c->update($request, (int) $m[1])->send();
+            return;
+        }
+                // F5 Team Pulse Dashboard (Member 1)
+        if ($path === '/pulse' && $method === 'GET') {
+            $c = new \App\Http\Controllers\DashboardController();
+            echo $c->index()->render();
+            return;
+        }
+
+        if (preg_match('#^/pulse/(\d+)$#', $path, $m) && $method === 'GET') {
+            $c = new \App\Http\Controllers\DashboardController();
+            echo $c->show((int) $m[1])->render();
             return;
         }
 
