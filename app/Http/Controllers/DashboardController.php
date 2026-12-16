@@ -6,8 +6,11 @@ use App\Models\EvidenceFile;
 use App\Models\Milestone;
 use App\Models\Task;
 use App\Models\Team;
+<<<<<<< HEAD
+=======
 use App\Models\User;
 use App\Services\WorkloadBalanceService;
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -22,24 +25,36 @@ class DashboardController extends Controller
     public function show(int $teamId): View
     {
         $team = Team::with(['course', 'leader', 'members'])->findOrFail($teamId);
+<<<<<<< HEAD
+        $tasks = Task::where('team_id', $teamId)->get();
+=======
         $tasks = Task::with(['contributionSplits', 'handovers'])->where('team_id', $teamId)->get();
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
 
         $names = [];
         $workload = [];
 
+<<<<<<< HEAD
+        foreach ($team->members as $member) {
+=======
         $allMembers = $team->members ? clone $team->members : collect();
         if ($team->leader && !$allMembers->contains('id', $team->leader->id)) {
             $allMembers->push($team->leader);
         }
 
         foreach ($allMembers as $member) {
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
             $id = (int) $member->id;
             $names[$id] = $member->name;
 
             $workload[$id] = [
                 'name' => $member->name,
                 'tasks' => 0,
+<<<<<<< HEAD
+                'points' => 0,
+=======
                 'points' => 0.0,
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
                 'share' => 0
             ];
         }
@@ -51,13 +66,28 @@ class DashboardController extends Controller
 
         foreach ($tasks as $task) {
             $weight = (int) $task->difficulty_weight;
+<<<<<<< HEAD
+            $isDone = $task->status === Task::STATUS_DONE;
+=======
             $isDone = $task->isVerified();
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
 
             $totalWeight += $weight;
 
             if ($isDone) {
                 $doneWeight += $weight;
                 $doneCount++;
+<<<<<<< HEAD
+            } elseif ($task->due_date && $task->due_date->isPast()) {
+                $overdueCount++;
+            }
+
+            $assigneeId = (int) $task->assignee_id;
+
+            if (isset($workload[$assigneeId])) {
+                $workload[$assigneeId]['tasks']++;
+                $workload[$assigneeId]['points'] += $weight;
+=======
             } elseif ($task->status !== Task::STATUS_DONE && $task->due_date && $task->due_date->isPast()) {
                 $overdueCount++;
             }
@@ -68,6 +98,7 @@ class DashboardController extends Controller
                     $workload[$memberId]['tasks']++;
                     $workload[$memberId]['points'] = round($workload[$memberId]['points'] + (float) $allocatedPoints, 2);
                 }
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
             }
         }
 
@@ -146,6 +177,12 @@ class DashboardController extends Controller
 
         $taskCount = $tasks->count();
 
+<<<<<<< HEAD
+        return view('pulse.show', compact(
+            'team', 'taskCount', 'totalWeight', 'doneWeight',
+            'doneCount', 'overdueCount', 'progressPercent',
+            'workload', 'milestones', 'events'
+=======
         $activeUser = null;
         $activeUserId = session('active_user_id');
         if ($activeUserId) {
@@ -164,6 +201,7 @@ class DashboardController extends Controller
             'doneCount', 'overdueCount', 'progressPercent',
             'workload', 'milestones', 'events',
             'workloadReport', 'canViewWorkloadWarnings'
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
         ));
     }
 }

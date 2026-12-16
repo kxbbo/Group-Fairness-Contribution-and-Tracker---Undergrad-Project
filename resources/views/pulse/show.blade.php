@@ -22,6 +22,14 @@
         </p>
     </div>
 
+<<<<<<< HEAD
+    <a href="{{ route('tasks.index', $team->id) }}"
+       class="btn btn-outline-dark">
+        Open Task Board &rarr;
+    </a>
+</div>
+
+=======
     <div class="d-flex flex-wrap gap-2">
         <a href="{{ route('workload.index', $team->id) }}"
            class="btn btn-outline-warning text-dark">
@@ -58,6 +66,7 @@
     </div>
 @endif
 
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
 <!-- Weighted Progress -->
 
 <div class="card shadow-sm border-0 bg-white mb-4">
@@ -110,6 +119,9 @@
 
                 <h2 class="h5 mb-3">Workload per Member</h2>
 
+<<<<<<< HEAD
+                @forelse($workload as $row)
+=======
                 @forelse($workload as $memberId => $row)
                     @php
                         $memberAnalysis = $workloadReport['members'][$memberId] ?? null;
@@ -121,6 +133,7 @@
                             $barColor = 'bg-warning';
                         }
                     @endphp
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
 
                     <div class="mb-3">
 
@@ -129,18 +142,25 @@
                                 <strong>{{ $row['name'] }}</strong>
                                 ({{ $row['tasks'] }} tasks,
                                 {{ $row['points'] }} pts)
+<<<<<<< HEAD
+=======
                                 @if($memberFlag === \App\Services\WorkloadBalanceService::FLAG_HERO)
                                     <span class="badge bg-danger ms-1">Carrying the team (Hero)</span>
                                 @elseif($memberFlag === \App\Services\WorkloadBalanceService::FLAG_LOW)
                                     <span class="badge bg-warning text-dark ms-1">Low contribution (Free-rider risk)</span>
                                 @endif
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
                             </span>
 
                             <span>{{ $row['share'] }}%</span>
                         </div>
 
                         <div class="progress" style="height: 10px;">
+<<<<<<< HEAD
+                            <div class="progress-bar bg-primary"
+=======
                             <div class="progress-bar {{ $barColor }}"
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
                                  role="progressbar"
                                  style="width: {{ $row['share'] }}%">
                             </div>
@@ -157,7 +177,11 @@
                 @endforelse
 
                 <p class="text-muted small mb-0">
+<<<<<<< HEAD
+                    Share = member's task weight / total task weight of the team.
+=======
                     Share = member's task weight / total task weight of the team. Equal share: {{ $workloadReport['equal_share'] }}%.
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
                 </p>
 
             </div>

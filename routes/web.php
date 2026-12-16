@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContributionSplitController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\PeerRatingController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskHandoverController;
@@ -103,6 +104,23 @@ Route::middleware('auth')->group(function () {
     Route::post('/time-logs', [TimeLogController::class, 'store'])->name('time-logs.store');
     Route::post('/time-logs/{timeLog}/approve', [TimeLogController::class, 'approve'])
         ->name('time-logs.approve');
+<<<<<<< HEAD
+
+    // Feature 13: Meeting Attendance and Action Items
+    Route::get('/meetings', [MeetingController::class, 'teams'])->name('meetings.teams');
+    Route::get('/teams/{teamId}/meetings', [MeetingController::class, 'index'])->name('meetings.index');
+    Route::get('/teams/{teamId}/meetings/create', [MeetingController::class, 'create'])->name('meetings.create');
+    Route::post('/teams/{teamId}/meetings', [MeetingController::class, 'store'])->name('meetings.store');
+    Route::get('/meetings/{meetingId}', [MeetingController::class, 'show'])->name('meetings.show');
+    Route::post('/meetings/{meetingId}/rotate-code', [MeetingController::class, 'rotateCode'])->name('meetings.rotateCode');
+    Route::post('/meetings/{meetingId}/check-in', [MeetingController::class, 'checkIn'])->name('meetings.checkIn');
+    Route::put('/meetings/{meetingId}/minutes', [MeetingController::class, 'updateMinutes'])->name('meetings.minutes');
+    Route::post('/meetings/{meetingId}/action-items', [MeetingController::class, 'storeActionItem'])->name('meetings.actionItems.store');
+    Route::post('/meetings/{meetingId}/action-items/{actionItemId}/convert', [MeetingController::class, 'convertActionItem'])
+        ->name('meetings.actionItems.convert');
+
+=======
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
         // Feature 5: Team Pulse Dashboard (Member 1)
 Route::get('/pulse', [DashboardController::class, 'index'])->name('pulse.teams');
 Route::get('/pulse/{teamId}', [DashboardController::class, 'show'])->name('pulse.show');

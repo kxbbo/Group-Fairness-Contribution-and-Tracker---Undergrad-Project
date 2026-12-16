@@ -72,14 +72,21 @@ INSERT INTO `time_logs` (`id`, `user_id`, `task_id`, `start_time`, `end_time`, `
 (2, 4, 2, '2026-11-09 14:00:00', '2026-11-09 17:30:00', 210, 'Designed Task migration and Kanban UI.', 1, 'approved', 3, NOW(), 0, NULL);
 
 -- 12. Seed Meetings and Attendance
-INSERT INTO `meetings` (`id`, `team_id`, `title`, `agenda`, `check_in_code`, `code_expires_at`, `starts_at`) VALUES
-(1, 1, 'Sprint 1 Kickoff Meeting', 'Assign roles, review SRS and set up Git repository.', 'SEC894', DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW());
+INSERT INTO `meetings` (`id`, `team_id`, `title`, `agenda`, `minutes`, `check_in_code`, `code_expires_at`, `starts_at`) VALUES
+(1, 1, 'Sprint 1 Kickoff Meeting', 'Assign roles, review SRS and set up Git repository.', 'Agreed to keep the task board updated and review evidence before the next sprint.', 'SEC894', DATE_ADD(NOW(), INTERVAL 7 DAY), DATE_SUB(NOW(), INTERVAL 7 DAY)),
+(2, 1, 'F13 Attendance Check-in Demo', 'Use the rotating code to check in, then try rotating the code as team leader.', NULL, 'F13DEMO', DATE_ADD(NOW(), INTERVAL 7 DAY), NOW());
 
 INSERT INTO `meeting_attendances` (`meeting_id`, `user_id`, `status`) VALUES
 (1, 3, 'present'),
 (1, 4, 'present'),
 (1, 5, 'present'),
 (1, 6, 'present');
+
+-- Leave meeting 2 attendance empty so members can test check-in using F13DEMO.
+-- Leave these action items unconverted so the leader can test creating tasks from them.
+INSERT INTO `meeting_action_items` (`id`, `meeting_id`, `converted_task_id`, `assignee_id`, `item_description`, `due_date`) VALUES
+(1, 2, NULL, 4, 'Review and update the database schema diagram', DATE_ADD(CURDATE(), INTERVAL 3 DAY)),
+(2, 2, NULL, 5, 'Prepare screenshots for the feature demonstration', DATE_ADD(CURDATE(), INTERVAL 5 DAY));
 
 -- 13. Seed Peer Evaluation Round
 INSERT INTO `peer_rounds` (`id`, `course_id`, `round_number`, `title`, `opens_at`, `closes_at`, `status`) VALUES

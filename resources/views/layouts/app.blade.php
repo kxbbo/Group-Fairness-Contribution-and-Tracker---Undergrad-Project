@@ -49,6 +49,19 @@
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#fsMenu" aria-controls="fsMenu" aria-expanded="false" aria-label="Toggle menu">
             <span class="navbar-toggler-icon"></span>
         </button>
+<<<<<<< HEAD
+        <div class="collapse navbar-collapse justify-content-end" id="fsMenu">
+            <ul class="navbar-nav me-3">
+                <li class="nav-item"><a class="nav-link" href="{{ route('home') }}">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('courses.index') }}"><strong>F1: Courses</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('pulse.teams') }}"><strong>F5: Team Pulse</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('tasks.teams') }}"><strong>F6: Task Board</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('verifications.teams') }}"><strong>F7: Peer Verification</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('evidence.tasks') }}"><strong>F11: Evidence Vault</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('time-logs.index') }}"><strong>F12: Time Logs</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('meetings.teams') }}"><strong>F13: Meetings</strong></a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('evaluations.index') }}"><strong>F16: Peer Evaluations</strong></a></li>
+=======
         <div class="collapse navbar-collapse justify-content-between align-items-lg-center ms-lg-4" id="fsMenu">
             <ul class="navbar-nav align-items-lg-center gap-lg-1">
                 <li class="nav-item">
@@ -87,6 +100,7 @@
                 <li class="nav-item">
                     <a class="nav-link" href="{{ route('evaluations.index') }}" title="F16 &amp; F17: Peer Evaluations">Evaluations</a>
                 </li>
+>>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
             </ul>
 
             <!-- Active User Switcher for Testing Rules -->
