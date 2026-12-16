@@ -16,7 +16,7 @@
         @php
             $totalTasks = $team->tasks->count();
             $totalWeight = $team->tasks->sum('difficulty_weight');
-            $doneWeight = $team->tasks->where('status', \App\Models\Task::STATUS_DONE)->sum('difficulty_weight');
+            $doneWeight = $team->tasks->filter(fn ($t) => $t->isVerified())->sum('difficulty_weight');
             $pct = $totalWeight > 0 ? round(($doneWeight / $totalWeight) * 100, 1) : 0;
         @endphp
         <div class="col-md-6 col-lg-4">

@@ -215,7 +215,7 @@
                                 <th class="text-center">{{ $verifiedTasks->count() }}</th>
                                 <th class="text-center">{{ $verifiedWeight }} pts</th>
                                 <th class="text-center">{{ $unverifiedWeight }} pts</th>
-                                <th class="text-end">100%</th>
+                                <th class="text-end">{{ $verifiedWeight > 0 ? '100%' : '0%' }}</th>
                             </tr>
                         </tfoot>
                     </table>

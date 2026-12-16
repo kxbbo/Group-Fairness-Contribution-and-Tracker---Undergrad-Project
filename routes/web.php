@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ContributionSplitController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\PeerRatingController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskHandoverController;
 use App\Http\Controllers\TaskVerificationController;
 use App\Http\Controllers\TimeLogController;
+use App\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 
@@ -58,6 +61,23 @@ Route::get('/verifications', [TaskVerificationController::class, 'teams'])->name
 Route::get('/teams/{teamId}/verifications', [TaskVerificationController::class, 'index'])->name('verifications.index');
 Route::post('/tasks/{id}/verify', [TaskVerificationController::class, 'verify'])->name('verifications.verify');
 Route::post('/tasks/{id}/return', [TaskVerificationController::class, 'returnTask'])->name('verifications.return');
+
+// Feature 8: Workload Balance Advisor
+Route::get('/workload', [WorkloadController::class, 'teams'])->name('workload.teams');
+Route::get('/teams/{teamId}/workload', [WorkloadController::class, 'index'])->name('workload.index');
+Route::post('/teams/{teamId}/workload/thresholds', [WorkloadController::class, 'updateThresholds'])->name('workload.thresholds');
+
+// Feature 9: Shared-Task Contribution Split
+Route::get('/splits', [ContributionSplitController::class, 'teams'])->name('splits.teams');
+Route::get('/teams/{teamId}/splits', [ContributionSplitController::class, 'index'])->name('splits.index');
+Route::post('/tasks/{id}/splits', [ContributionSplitController::class, 'declareSplit'])->name('splits.declare');
+Route::post('/tasks/{id}/splits/confirm', [ContributionSplitController::class, 'confirm'])->name('splits.confirm');
+Route::post('/tasks/{id}/splits/dispute', [ContributionSplitController::class, 'dispute'])->name('splits.dispute');
+
+// Feature 10: Handover Credit Log
+Route::get('/handovers', [TaskHandoverController::class, 'teams'])->name('handovers.teams');
+Route::get('/teams/{teamId}/handovers', [TaskHandoverController::class, 'index'])->name('handovers.index');
+Route::post('/tasks/{id}/handover', [TaskHandoverController::class, 'store'])->name('handovers.store');
 
 // Feature 16 & 17: Anonymous Peer Evaluation Rounds & AI Integrity Checks (Member 4)
 Route::prefix('evaluations')->name('evaluations.')->group(function () {

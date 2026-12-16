@@ -6,6 +6,7 @@ use App\Models\Task;
 use App\Models\TaskVerification;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\WorkloadBalanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -30,7 +31,7 @@ class TaskController extends Controller
     {
         $team = Team::with(['course', 'leader', 'members'])->findOrFail($teamId);
 
-        $tasks = Task::with(['assignee', 'verifier', 'evidenceFiles'])
+        $tasks = Task::with(['assignee', 'verifier', 'evidenceFiles', 'contributionSplits.user', 'handovers.fromUser', 'handovers.toUser'])
             ->where('team_id', $teamId)
             ->orderBy('due_date')
             ->orderByDesc('difficulty_weight')
@@ -65,6 +66,14 @@ class TaskController extends Controller
         $completedWeight = $tasks->filter(fn ($t) => $t->isVerified())->sum('difficulty_weight');
         $progressPercent = $totalWeight > 0 ? round(($completedWeight / $totalWeight) * 100, 1) : 0;
 
+        // F8: Workload Balance Advisor (recalculated live on every board view after task changes)
+        $workloadService = new WorkloadBalanceService();
+        $workloadReport = $workloadService->analyzeTeam($team, $tasks);
+        $canViewWorkloadWarnings = $workloadService->canViewWarnings($team, $activeUser);
+
+        // F9: Disputed contribution splits visible to Team Leader & Instructor
+        $disputedSplitTasks = $tasks->filter(fn ($t) => $t->hasDisputedSplit());
+
         return view('tasks.board', compact(
             'team',
             'columns',
@@ -73,7 +82,10 @@ class TaskController extends Controller
             'activeUser',
             'totalWeight',
             'completedWeight',
-            'progressPercent'
+            'progressPercent',
+            'workloadReport',
+            'canViewWorkloadWarnings',
+            'disputedSplitTasks'
         ));
     }
 
@@ -97,7 +109,7 @@ class TaskController extends Controller
      */
     public function store(Request $request, int $teamId): RedirectResponse
     {
-        $team = Team::findOrFail($teamId);
+        $team = Team::with(['members', 'leader'])->findOrFail($teamId);
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -107,12 +119,18 @@ class TaskController extends Controller
             'due_date' => ['nullable', 'date'],
         ]);
 
+        $assigneeId = !empty($validated['assignee_id']) ? (int) $validated['assignee_id'] : null;
+        if ($assigneeId !== null && !$this->isTeamMember($team, $assigneeId)) {
+            return redirect()->route('tasks.create', $team->id)
+                ->with('error', 'The selected assignee must belong to this team.');
+        }
+
         $task = Task::create([
             'team_id' => $team->id,
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
             'difficulty_weight' => (int) $validated['difficulty_weight'],
-            'assignee_id' => !empty($validated['assignee_id']) ? (int) $validated['assignee_id'] : null,
+            'assignee_id' => $assigneeId,
             'due_date' => $validated['due_date'] ?? null,
             'status' => Task::STATUS_TO_DO,
         ]);
@@ -142,7 +160,7 @@ class TaskController extends Controller
      */
     public function update(Request $request, int $id): RedirectResponse
     {
-        $task = Task::findOrFail($id);
+        $task = Task::with(['team.members', 'team.leader'])->findOrFail($id);
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -152,11 +170,24 @@ class TaskController extends Controller
             'due_date' => ['nullable', 'date'],
         ]);
 
+        // F10 Acceptance Rule: Reassignment of an already-assigned task is blocked without a handover record.
+        $currentAssigneeId = !empty($task->assignee_id) ? (int) $task->assignee_id : null;
+        $newAssigneeId = !empty($validated['assignee_id']) ? (int) $validated['assignee_id'] : null;
+        if ($currentAssigneeId !== null && $newAssigneeId !== $currentAssigneeId) {
+            return redirect()->route('tasks.edit', $task->id)
+                ->with('error', 'Reassignment is blocked without a handover record. Use the Handover Credit Log (F10) so the previous owner can record percentage completed and a handover note.');
+        }
+
+        if ($newAssigneeId !== null && $task->team && !$this->isTeamMember($task->team, $newAssigneeId)) {
+            return redirect()->route('tasks.edit', $task->id)
+                ->with('error', 'The selected assignee must belong to this team.');
+        }
+
         $task->update([
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
             'difficulty_weight' => (int) $validated['difficulty_weight'],
-            'assignee_id' => !empty($validated['assignee_id']) ? (int) $validated['assignee_id'] : null,
+            'assignee_id' => $newAssigneeId,
             'due_date' => $validated['due_date'] ?? null,
         ]);
 
@@ -261,5 +292,16 @@ class TaskController extends Controller
         session(['active_user_id' => $user->id, 'active_user_name' => $user->name]);
 
         return back()->with('info', "Active user switched to: {$user->name} ({$user->role}).");
+    }
+
+    private function isTeamMember(Team $team, int $userId): bool
+    {
+        if ($team->leader_id && (int) $team->leader_id === $userId) {
+            return true;
+        }
+        if ($team->members && $team->members->contains('id', $userId)) {
+            return true;
+        }
+        return false;
     }
 }

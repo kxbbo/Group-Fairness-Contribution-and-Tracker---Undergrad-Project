@@ -77,6 +77,12 @@
                                 @endforeach
                             </select>
                             <div class="form-text small">Only the assignee will be allowed to start this task.</div>
+                            @if($task->assignee_id)
+                                <div class="form-text small text-danger">
+                                    Reassignment is blocked here without a handover record.
+                                    <a href="{{ route('handovers.index', $team->id) }}" class="fw-bold">Reassign via Handover Credit Log (F10) &rarr;</a>
+                                </div>
+                            @endif
                             @error('assignee_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror

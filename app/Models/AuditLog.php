@@ -12,6 +12,8 @@ class AuditLog extends Model
 {
     use HasFactory;
 
+    public const UPDATED_AT = null;
+
     protected $table = 'audit_logs';
 
     protected $fillable = [
