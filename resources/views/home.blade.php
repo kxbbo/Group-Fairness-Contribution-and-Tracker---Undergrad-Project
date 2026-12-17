@@ -86,6 +86,27 @@
         </div>
 
         <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm border-primary">
+                <div class="card-header bg-primary text-white">
+                    <span class="badge bg-light text-dark me-2">Sprint 2</span>
+                    <strong>F2: Team Formation (M1)</strong>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        Form and manage the teams of a course:
+                    </p>
+                    <ul class="small">
+                        <li>Instructor assignment or invite code</li>
+                        <li><strong>Rule:</strong> team size limits (full team rejects joins)</li>
+                        <li>Leader designation and transfer history</li>
+                        <li><strong>Rule:</strong> locked teams reject joins and transfers</li>
+                    </ul>
+                    <a href="{{ route('teams.index') }}" class="btn btn-outline-primary btn-sm">Open Teams &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
             <div class="card h-100 shadow-sm border-dark">
                 <div class="card-header bg-dark text-white">
                     <span class="badge bg-light text-dark me-2">Sprint 1</span>

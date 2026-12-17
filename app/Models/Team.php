@@ -63,4 +63,27 @@ class Team extends Model
     {
         return $this->hasMany(Meeting::class);
     }
+
+    // ---- F2: Team Formation and Management ----
+
+    /** Every membership row of this team (current members AND people who left or were transferred). */
+    public function memberRecords(): HasMany
+    {
+        return $this->hasMany(TeamMember::class);
+    }
+
+    /** How many people are in the team right now (left_at is empty). */
+    public function activeMemberCount(): int
+    {
+        return $this->memberRecords()->whereNull('left_at')->count();
+    }
+
+    /**
+     * A team is locked when the instructor locked it, OR when the chosen
+     * lock date has already passed. A locked team rejects joins and transfers.
+     */
+    public function isLocked(): bool
+    {
+        return $this->locked || ($this->locked_at !== null && $this->locked_at->isPast());
+    }
 }
