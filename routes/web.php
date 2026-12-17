@@ -9,6 +9,7 @@ use App\Http\Controllers\PeerRatingController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskHandoverController;
 use App\Http\Controllers\TaskVerificationController;
+use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TimeLogController;
 use App\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,19 @@ Route::get('/courses/create', [CourseController::class, 'create'])->name('course
 Route::post('/courses', [CourseController::class, 'store'])->name('courses.store');
 Route::get('/courses/{id}/edit', [CourseController::class, 'edit'])->name('courses.edit');
 Route::put('/courses/{id}', [CourseController::class, 'update'])->name('courses.update');
+
+// Feature 2: Team Formation and Management (Member 1)
+Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
+Route::get('/teams/create', [TeamController::class, 'create'])->name('teams.create');
+Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
+Route::post('/teams/join', [TeamController::class, 'join'])->name('teams.join');
+Route::get('/teams/{teamId}', [TeamController::class, 'show'])->whereNumber('teamId')->name('teams.show');
+Route::post('/teams/{teamId}/members', [TeamController::class, 'assign'])->whereNumber('teamId')->name('teams.assign');
+Route::post('/teams/{teamId}/remove', [TeamController::class, 'remove'])->whereNumber('teamId')->name('teams.remove');
+Route::post('/teams/{teamId}/leader', [TeamController::class, 'leader'])->whereNumber('teamId')->name('teams.leader');
+Route::post('/teams/{teamId}/transfer', [TeamController::class, 'transfer'])->whereNumber('teamId')->name('teams.transfer');
+Route::post('/teams/{teamId}/lock', [TeamController::class, 'lock'])->whereNumber('teamId')->name('teams.lock');
+Route::post('/teams/{teamId}/unlock', [TeamController::class, 'unlock'])->whereNumber('teamId')->name('teams.unlock');
 
 // Feature 11: Evidence Vault
 Route::prefix('evidence')->name('evidence.')->group(function () {
@@ -104,7 +118,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/time-logs', [TimeLogController::class, 'store'])->name('time-logs.store');
     Route::post('/time-logs/{timeLog}/approve', [TimeLogController::class, 'approve'])
         ->name('time-logs.approve');
-<<<<<<< HEAD
 
     // Feature 13: Meeting Attendance and Action Items
     Route::get('/meetings', [MeetingController::class, 'teams'])->name('meetings.teams');
@@ -119,9 +132,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/meetings/{meetingId}/action-items/{actionItemId}/convert', [MeetingController::class, 'convertActionItem'])
         ->name('meetings.actionItems.convert');
 
-=======
->>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
-        // Feature 5: Team Pulse Dashboard (Member 1)
-Route::get('/pulse', [DashboardController::class, 'index'])->name('pulse.teams');
-Route::get('/pulse/{teamId}', [DashboardController::class, 'show'])->name('pulse.show');
+    // Feature 5: Team Pulse Dashboard (Member 1)
+    Route::get('/pulse', [DashboardController::class, 'index'])->name('pulse.teams');
+    Route::get('/pulse/{teamId}', [DashboardController::class, 'show'])->name('pulse.show');
 });
