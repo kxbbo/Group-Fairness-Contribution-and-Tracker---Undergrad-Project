@@ -61,6 +61,10 @@
                     <ul class="dropdown-menu">
                         <li><a class="dropdown-item" href="{{ route('courses.index') }}">F1: Courses &amp; Formula</a></li>
                         <li><a class="dropdown-item" href="{{ route('teams.index') }}">F2: Teams</a></li>
+                        <li><a class="dropdown-item"
+    href="{{ route('charters.index') }}">F3: Team Charters</a></li>
+    <li><a class="dropdown-item" href="{{ route('skills.edit') }}">F4: My Skills &amp; Availability</a></li>
+<li><a class="dropdown-item" href="{{ route('suggestions.index') }}">F4: Team Suggestions</a></li>
                         <li><a class="dropdown-item" href="{{ route('pulse.teams') }}">F5: Team Pulse</a></li>
                     </ul>
                 </li>

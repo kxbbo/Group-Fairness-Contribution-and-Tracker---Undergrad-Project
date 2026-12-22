@@ -10,6 +10,8 @@
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('teams.index') }}" class="btn btn-outline-secondary">&larr; All Teams</a>
+        <a href="{{ route('charters.show', $team->id) }}"
+   class="btn btn-outline-dark">Charter (F3)</a>
         <a href="{{ route('pulse.show', $team->id) }}" class="btn btn-outline-dark">Team Pulse (F5)</a>
     </div>
 </div>
