@@ -14,6 +14,7 @@ use App\Http\Controllers\TimeLogController;
 use App\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\CharterController;
 
 /*
 |--------------------------------------------------------------------------
@@ -47,7 +48,22 @@ Route::post('/teams/{teamId}/leader', [TeamController::class, 'leader'])->whereN
 Route::post('/teams/{teamId}/transfer', [TeamController::class, 'transfer'])->whereNumber('teamId')->name('teams.transfer');
 Route::post('/teams/{teamId}/lock', [TeamController::class, 'lock'])->whereNumber('teamId')->name('teams.lock');
 Route::post('/teams/{teamId}/unlock', [TeamController::class, 'unlock'])->whereNumber('teamId')->name('teams.unlock');
+// Feature 3: Digital Team Charter (Member 1)
+Route::get('/charters',
+    [CharterController::class, 'index'])
+    ->name('charters.index');
 
+Route::get('/teams/{teamId}/charter',
+    [CharterController::class, 'show'])
+    ->whereNumber('teamId')->name('charters.show');
+
+Route::post('/teams/{teamId}/charter',
+    [CharterController::class, 'save'])
+    ->whereNumber('teamId')->name('charters.save');
+
+Route::post('/teams/{teamId}/charter/accept',
+    [CharterController::class, 'accept'])
+    ->whereNumber('teamId')->name('charters.accept');
 // Feature 11: Evidence Vault
 Route::prefix('evidence')->name('evidence.')->group(function () {
     Route::get('/', [EvidenceController::class, 'tasks'])->name('tasks');
