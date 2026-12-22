@@ -15,7 +15,8 @@ use App\Http\Controllers\WorkloadController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\CharterController;
-
+use App\Http\Controllers\SkillProfileController;
+use App\Http\Controllers\TeamSuggestionController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -64,6 +65,26 @@ Route::post('/teams/{teamId}/charter',
 Route::post('/teams/{teamId}/charter/accept',
     [CharterController::class, 'accept'])
     ->whereNumber('teamId')->name('charters.accept');
+
+// F4: Skill-Based Team Suggestion
+
+Route::get('/profile/skills', [SkillProfileController::class, 'edit'])
+    ->name('skills.edit');
+
+Route::post('/profile/skills', [SkillProfileController::class, 'update'])
+    ->name('skills.update');
+
+Route::get('/suggestions', [TeamSuggestionController::class, 'index'])
+    ->name('suggestions.index');
+
+Route::post('/suggestions/generate', [TeamSuggestionController::class, 'generate'])
+    ->name('suggestions.generate');
+
+Route::post('/suggestions/adjust', [TeamSuggestionController::class, 'adjust'])
+    ->name('suggestions.adjust');
+
+Route::post('/suggestions/accept', [TeamSuggestionController::class, 'accept'])
+    ->name('suggestions.accept');
 // Feature 11: Evidence Vault
 Route::prefix('evidence')->name('evidence.')->group(function () {
     Route::get('/', [EvidenceController::class, 'tasks'])->name('tasks');
