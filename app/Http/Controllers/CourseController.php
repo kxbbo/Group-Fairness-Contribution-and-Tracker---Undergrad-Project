@@ -47,14 +47,12 @@ class CourseController extends Controller
         $result = $this->validateInput($request, true);
 
         if (!empty($result['errors'])) {
-            session(['errors' => $result['errors'], 'old_input' => $request->all()]);
-            return redirect()->route('courses.create');
+            return redirect()->route('courses.create')->withErrors($result['errors'])->withInput();
         }
 
         $instructor = $this->currentInstructor();
         if (!$instructor) {
-            session(['error' => 'No instructor account found. Import database/fairshare_seed.sql first.']);
-            return redirect()->route('courses.index');
+            return redirect()->route('courses.index')->with('error', 'No instructor account found. Import database/fairshare_seed.sql first.');
         }
 
         $data = $result['data'];
@@ -67,7 +65,7 @@ class CourseController extends Controller
             'team_size_min'           => $data['team_size_min'],
             'team_size_max'           => $data['team_size_max'],
             'evaluation_rounds_count' => $data['evaluation_rounds_count'],
-            'formula_weights'         => json_encode($data['weights']),
+            'formula_weights'         => $data['weights'],
             'is_active'               => 1,
         ]);
 
@@ -82,8 +80,7 @@ class CourseController extends Controller
 
         $this->audit('course_created', (int) $course->id, null, $data['weights'], (int) $instructor->id);
 
-        session(['success' => "Course {$course->code} created. Weights total 100."]);
-        return redirect()->route('courses.index');
+        return redirect()->route('courses.index')->with('success', "Course {$course->code} created. Weights total 100.");
     }
 
     /** Show the "edit course" form. */
@@ -104,8 +101,7 @@ class CourseController extends Controller
         $result = $this->validateInput($request, false);
 
         if (!empty($result['errors'])) {
-            session(['errors' => $result['errors'], 'old_input' => $request->all()]);
-            return redirect()->route('courses.edit', $id);
+            return redirect()->route('courses.edit', $id)->withErrors($result['errors'])->withInput();
         }
 
         $data = $result['data'];
@@ -117,7 +113,7 @@ class CourseController extends Controller
             'team_size_min'           => $data['team_size_min'],
             'team_size_max'           => $data['team_size_max'],
             'evaluation_rounds_count' => $data['evaluation_rounds_count'],
-            'formula_weights'         => json_encode($data['weights']),
+            'formula_weights'         => $data['weights'],
             'is_active'               => $request->has('is_active') ? 1 : 0,
         ]);
 
@@ -126,8 +122,7 @@ class CourseController extends Controller
             $this->audit('weights_updated', (int) $course->id, $oldWeights, $data['weights'], $instructor ? (int) $instructor->id : null);
         }
 
-        session(['success' => "Course {$data['code']} updated."]);
-        return redirect()->route('courses.index');
+        return redirect()->route('courses.index')->with('success', "Course {$data['code']} updated.");
     }
 
     /**
