@@ -90,6 +90,16 @@
                         <li><a class="dropdown-item" href="{{ route('meetings.teams') }}">F13: Meetings</a></li>
                     </ul>
                 </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Meetings &amp; Analytics
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ route('meetings.teams') }}">F13: Meetings</a></li>
+                        <li><a class="dropdown-item" href="{{ route('analytics.teams') }}">F14: Contribution Analytics</a></li>
+                        <li><a class="dropdown-item" href="{{ route('rush.teams') }}">F15: Rush Detector</a></li>
+                    </ul>
+                </li>
                 <li class="nav-item">
                     <a class="nav-link" href="{{ route('evaluations.index') }}" title="F16 &amp; F17: Peer Evaluations">Evaluations</a>
                 </li>

@@ -94,3 +94,5 @@ INSERT INTO `peer_rounds` (`id`, `course_id`, `round_number`, `title`, `opens_at
 
 SET FOREIGN_KEY_CHECKS = 1;
 
+-- Import database/fairshare_analytics_demo.sql after this base seed to add repeatable F14/F15 demo data.
+

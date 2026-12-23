@@ -38,7 +38,22 @@ A tamper-evident file vault linking work deliverables to specific tasks:
 * **Version Management:** Incremental file versioning per task (`v1`, `v2`, ...).
 * **Strict Validation:** Restricts uploads to <10MB and supported formats (`pdf`, `zip`, `docx`, `png`, `jpg`, `txt`, `py`, `sql`, `md`).
 
-### 3. F16 — Anonymous Peer Evaluation Rounds (SRS Evaluation Feature - Member 4)
+### 3. F14 — Contribution Analytics
+Team members and instructors can review verified task-weight shares, approved time-log hours, meeting attendance rates, and evidence uploads:
+* **Date Filtering:** Analytics can be limited to a selected date range.
+* **Visibility:** Students see their own metrics alongside team averages; course instructors and admins can see every team member.
+* **Fair Allocation:** Confirmed shared-task splits and recorded handover credits are included in verified task shares.
+* **Routes:** Open `/analytics` to select a team or `/teams/{teamId}/analytics` for its report.
+
+### 4. F15 — Last-Minute Rush Detector
+Milestone timelines classify each member's verified task weight using the interval from the previous milestone deadline (or course creation for the first milestone) through the current deadline:
+* **Rush Window:** The final 20% of each interval.
+* **Classification:** "Rushing" when strictly more than 50% of verified task weight falls in that window; otherwise "Steady."
+* **Supporting Activity:** Evidence uploads and approved time logs are shown for the full interval and rush window. Members without verified task weight are marked as having insufficient verified work.
+* **Visibility:** Students see their own results; course instructors and admins can see all team members.
+* **Routes:** Open `/rush` to select a team or `/teams/{teamId}/rush` for its timeline.
+
+### 5. F16 — Anonymous Peer Evaluation Rounds (SRS Evaluation Feature - Member 4)
 A confidential peer evaluation system enabling team members to evaluate each other across core sprint dimensions:
 * **Evaluation Dimensions:** Rated on a scale of **1 to 5** across:
   1. **Effort & Initiative** (1: Minimal, 5: Outstanding initiative)
@@ -51,7 +66,7 @@ A confidential peer evaluation system enabling team members to evaluate each oth
   3. **No Self-Rating:** A member evaluates only their teammates; self-evaluation is strictly prohibited and blocked by database and business logic constraints.
   4. **Round Schedule Window:** Submissions are only accepted when the round is in `open` status and within its scheduled time window (`opens_at` to `closes_at`).
 
-### 4. F17 — AI Rating Integrity Service & PHP Fallback (Sprint 2 — Member 4)
+### 6. F17 — AI Rating Integrity Service & PHP Fallback (Sprint 2 — Member 4)
 * **Python FastAPI AI Microservice (`ai_service/main.py`):** Exposes `/health` and `/check-ratings` on `http://127.0.0.1:8001` (configurable via `AI_SERVICE_URL` in `.env`) to inspect submitted peer ratings for:
   1. **Uniform Scoring:** All criterion scores identical (zero variance).
   2. **Reciprocal Inflation:** Mutual high rating pairs (`>= 4.5`) diverging from peer consensus.
@@ -69,8 +84,10 @@ A confidential peer evaluation system enabling team members to evaluate each oth
 │   │       ├── CourseController.php   # Feature 1: Course & Fairness-Formula Setup (Member 1)
 │   │       ├── TaskController.php     # Feature 6: Weighted Task Board & Rule Enforcement
 │   │       ├── EvidenceController.php # Feature 11: Evidence Vault & Cryptographic Verification
+│   │       ├── AnalyticsController.php # Features 14 & 15: Contribution and rush reports
 │   │       └── PeerRatingController.php # Feature 16 & 17: Peer Evaluations & Integrity Flags (Member 4)
 │   ├── Services/
+│   │   ├── ContributionAnalyticsService.php # Features 14 & 15: Metric and milestone calculations
 │   │   └── RatingIntegrityService.php # Feature 17: FastAPI HTTP client + PHP rule fallback
 │   ├── Models/
 │   │   ├── User.php                   # Authenticatable User model & relationships
@@ -119,12 +136,14 @@ A confidential peer evaluation system enabling team members to evaluate each oth
 │       │   ├── tasks.blade.php        # Task selector
 │       │   ├── index.blade.php        # Evidence list & verify
 │       │   └── create.blade.php       # File upload form
+│       ├── analytics/                 # F14 Contribution Analytics views
+│       ├── rush/                      # F15 Last-Minute Rush Detector views
 │       └── evaluations/               # F16 Peer Evaluation views (Member 4)
 │           ├── index.blade.php        # Rounds list & completion status
 │           ├── create.blade.php       # 4-Criteria rating matrix form
 │           └── show.blade.php         # Sealed receipt & anonymity confirmation
 ├── routes/
-│   ├── web.php                        # Web routes (F6, F11 & F16)
+│   ├── web.php                        # Web routes, including F13, F14 and F15
 │   └── console.php                    # Console routes
 ├── storage/                           # Storage logs, framework caches, and uploaded evidence
 ├── .env.example                       # Environment template
