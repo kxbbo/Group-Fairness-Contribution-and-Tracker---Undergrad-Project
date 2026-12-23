@@ -129,7 +129,6 @@
                                 <strong>{{ $row['name'] }}</strong>
                                 ({{ $row['tasks'] }} tasks,
                                 {{ $row['points'] }} pts)
-
                                 @if($memberFlag === \App\Services\WorkloadBalanceService::FLAG_HERO)
                                     <span class="badge bg-danger ms-1">Carrying the team (Hero)</span>
                                 @elseif($memberFlag === \App\Services\WorkloadBalanceService::FLAG_LOW)

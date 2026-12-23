@@ -21,6 +21,12 @@ This directory contains the complete MySQL 8.0 schema and seed dataset for **Fai
      - 4 Students (`alex@student.edu`, `brian@student.edu`, `clara@student.edu`, `david@student.edu` / `password123`)
      - 1 Course (`CSE470`)
      - Milestones, Team Alpha, digital charter, weighted tasks, verifications, evidence files, time logs, and peer review round 1.
+3. **`fairshare_analytics_demo.sql`**
+
+   - Repeatable, non-destructive demo data for F14/F15.
+   - Adds a separate course and team with verified task dates that demonstrate rushing, steady work, and insufficient verified work.
+   - Also adds approved/pending time logs, evidence metadata, meetings, and attendance to exercise F14 metrics.
+   - Requires the base demo accounts from `fairshare_seed.sql`.
 
 ---
 
@@ -31,6 +37,7 @@ This directory contains the complete MySQL 8.0 schema and seed dataset for **Fai
 ```bash
 mysql -u root -p < database/fairshare_database.sql
 mysql -u root -p < database/fairshare_seed.sql
+mysql -u root -p < database/fairshare_analytics_demo.sql
 ```
 
 ### Option 2: Via phpMyAdmin (XAMPP)
@@ -40,6 +47,9 @@ mysql -u root -p < database/fairshare_seed.sql
 3. Click on the **Import** tab at the top.
 4. Choose `fairshare_database.sql` and click **Import**.
 5. Repeat for `fairshare_seed.sql` to populate sample data.
+6. Import `fairshare_analytics_demo.sql` into `fairshare_db` to add the F14/F15 demo team.
+
+Do not re-import `fairshare_database.sql` into a database that already contains data; it drops and recreates the schema. `fairshare_analytics_demo.sql` can be re-imported safely.
 
 ### Option 3: Via MySQL Workbench
 
@@ -47,6 +57,7 @@ mysql -u root -p < database/fairshare_seed.sql
 2. Go to **File -> Open SQL Script...** and select `fairshare_database.sql`.
 3. Click the lightning icon (Execute) to run the script.
 4. Open and execute `fairshare_seed.sql` to seed test data.
+5. Open and execute `fairshare_analytics_demo.sql` to add the F14/F15 sample team.
 
 ---
 

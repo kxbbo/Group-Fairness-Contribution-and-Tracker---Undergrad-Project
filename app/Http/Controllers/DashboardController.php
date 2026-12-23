@@ -22,7 +22,6 @@ class DashboardController extends Controller
     public function show(int $teamId): View
     {
         $team = Team::with(['course', 'leader', 'members'])->findOrFail($teamId);
-
         $tasks = Task::with(['contributionSplits', 'handovers'])
             ->where('team_id', $teamId)->get();
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\ContributionSplitController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EvidenceController;
@@ -172,4 +173,10 @@ Route::middleware('auth')->group(function () {
     // Feature 5: Team Pulse Dashboard (Member 1)
     Route::get('/pulse', [DashboardController::class, 'index'])->name('pulse.teams');
     Route::get('/pulse/{teamId}', [DashboardController::class, 'show'])->name('pulse.show');
+
+    // Features 14 and 15: Contribution Analytics and Last-Minute Rush Detector
+    Route::get('/analytics', [AnalyticsController::class, 'teams'])->name('analytics.teams');
+    Route::get('/teams/{teamId}/analytics', [AnalyticsController::class, 'show'])->name('analytics.show');
+    Route::get('/rush', [AnalyticsController::class, 'rushTeams'])->name('rush.teams');
+    Route::get('/teams/{teamId}/rush', [AnalyticsController::class, 'rushShow'])->name('rush.show');
 });

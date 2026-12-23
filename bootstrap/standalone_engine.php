@@ -1339,21 +1339,14 @@ function fairshare_route(string $name, $params = []): string {
         case 'evidence.index': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '');
         case 'evidence.create': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '') . '/create';
         case 'evidence.store': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '');
-<<<<<<< HEAD
-        case 'evidence.destroy': return $base . '/evidence/' . ($params['id'] ?? $params[0] ?? '') . '/' . ($params['taskId'] ?? $params[1] ?? '');
-        case 'evidence.download': return $base . '/evidence/' . ($params['id'] ?? $params[0] ?? '') . '/' . ($params['taskId'] ?? $params[1] ?? '') . '/download';
-=======
         case 'evidence.destroy': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '') . '/' . ($params['id'] ?? $params[1] ?? '');
         case 'evidence.download': return $base . '/evidence/' . ($params['taskId'] ?? $params[0] ?? '') . '/' . ($params['id'] ?? $params[1] ?? '') . '/download';
->>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
 
         // F12 Time Logging
         case 'time-logs.index': return $base . '/time-logs';
         case 'time-logs.create': return $base . '/time-logs/create';
         case 'time-logs.store': return $base . '/time-logs';
         case 'time-logs.approve': return $base . '/time-logs/' . ($params['timeLog'] ?? $params['id'] ?? $params[0] ?? '') . '/approve';
-<<<<<<< HEAD
-
         // F13 Meeting Attendance and Action Items
         case 'meetings.teams': return $base . '/meetings';
         case 'meetings.index': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/meetings';
@@ -1367,26 +1360,23 @@ function fairshare_route(string $name, $params = []): string {
         case 'meetings.actionItems.convert':
             return $base . '/meetings/' . ($params['meetingId'] ?? $params['meeting'] ?? $params[0] ?? '') . '/action-items/' . ($params['actionItemId'] ?? $params['item'] ?? $params[1] ?? '') . '/convert';
 
-=======
->>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
+        // F14 Contribution Analytics and F15 Rush Detector
+        case 'analytics.teams': return $base . '/analytics';
+        case 'analytics.show': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/analytics';
+        case 'rush.teams': return $base . '/rush';
+        case 'rush.show': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/rush';
+
         // F1 Courses
         case 'courses.index': return $base . '/courses';
         case 'courses.create': return $base . '/courses/create';
         case 'courses.store': return $base . '/courses';
         case 'courses.edit': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '') . '/edit';
         case 'courses.update': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '');
-<<<<<<< HEAD
-                // F5 Team Pulse (Member 1)
-        case 'pulse.teams': return $base . '/pulse';
-        case 'pulse.show': return $base . '/pulse/' . ($params['id'] ?? $params[0] ?? '');
-        // F16 Peer Evaluations (Member 4)
-=======
         // F5 Team Pulse (Member 1)
         case 'pulse.teams': return $base . '/pulse';
         case 'pulse.show': return $base . '/pulse/' . ($params['id'] ?? $params[0] ?? '');
 
         // F16 & F17 Peer Evaluations + Integrity Checks (Member 4)
->>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
         case 'evaluations.index': return $base . '/evaluations';
         case 'evaluations.create': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '');
         case 'evaluations.store': return $base . '/evaluations/' . ($params['roundId'] ?? $params[0] ?? '');
@@ -1747,8 +1737,6 @@ function handleStandaloneRequest(): void {
             $c->approve($timeLog)->send();
             return;
         }
-<<<<<<< HEAD
-
         // 6. F13 Meeting Attendance and Action Items
         if ($path === '/meetings' && $method === 'GET') {
             $c = new \App\Http\Controllers\MeetingController();
@@ -1810,9 +1798,32 @@ function handleStandaloneRequest(): void {
             return;
         }
 
-=======
->>>>>>> 9b6b74f0b4e77708bcd4d5c35b16f6f47a5ee6b6
-                // F1 Courses
+        // 7. F14 Contribution Analytics and F15 Rush Detector
+        if ($path === '/analytics' && $method === 'GET') {
+            $c = new \App\Http\Controllers\AnalyticsController();
+            echo $c->teams()->render();
+            return;
+        }
+
+        if (preg_match('#^/teams/(\d+)/analytics$#', $path, $m) && $method === 'GET') {
+            $c = new \App\Http\Controllers\AnalyticsController();
+            echo $c->show($request, (int) $m[1], new \App\Services\ContributionAnalyticsService())->render();
+            return;
+        }
+
+        if ($path === '/rush' && $method === 'GET') {
+            $c = new \App\Http\Controllers\AnalyticsController();
+            echo $c->rushTeams()->render();
+            return;
+        }
+
+        if (preg_match('#^/teams/(\d+)/rush$#', $path, $m) && $method === 'GET') {
+            $c = new \App\Http\Controllers\AnalyticsController();
+            echo $c->rushShow((int) $m[1], new \App\Services\ContributionAnalyticsService())->render();
+            return;
+        }
+
+        // F1 Courses
         if ($path === '/courses' && $method === 'GET') {
             $c = new \App\Http\Controllers\CourseController();
             echo $c->index()->render();
