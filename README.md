@@ -66,12 +66,18 @@ A confidential peer evaluation system enabling team members to evaluate each oth
   3. **No Self-Rating:** A member evaluates only their teammates; self-evaluation is strictly prohibited and blocked by database and business logic constraints.
   4. **Round Schedule Window:** Submissions are only accepted when the round is in `open` status and within its scheduled time window (`opens_at` to `closes_at`).
 
-### 6. F17 — AI Rating Integrity Service & PHP Fallback (Sprint 2 — Member 4)
-* **Python FastAPI AI Microservice (`ai_service/main.py`):** Exposes `/health` and `/check-ratings` on `http://127.0.0.1:8001` (configurable via `AI_SERVICE_URL` in `.env`) to inspect submitted peer ratings for:
-  1. **Uniform Scoring:** All criterion scores identical (zero variance).
-  2. **Reciprocal Inflation:** Mutual high rating pairs (`>= 4.5`) diverging from peer consensus.
-  3. **Extreme Outliers:** Ratings deviating `>= 1.5` points from uncompromised teammates.
-* **Automatic PHP Rule Fallback:** If the Python service is offline, `App\Services\RatingIntegrityService` automatically runs the identical rules natively in PHP and persists flags to `rating_flags`.
+### 6. F17 — AI Rating Integrity Service (Scikit-Learn Isolation Forest + PHP Fallback) (Sprint 2–3 — Member 4)
+* **Python FastAPI + ML Microservice (`ai_service/main.py` & `ai_service/integrity_ml.py`):** Exposes `/health` and `/check-ratings` on `http://127.0.0.1:8001` (or `8002` via `AI_SERVICE_URL` in `.env`) combining deterministic rules (`uniform_scoring`, `reciprocal_inflation`, `extreme_outlier`) with a **Scikit-learn `IsolationForest`** (`ml_anomaly`) trained on synthetic honest-rater behavior across variance, score range, rater mean, consensus deviation, and reciprocal collusion gaps.
+* **Automatic PHP Rule Fallback:** If the Python service is offline, `App\Services\RatingIntegrityService` automatically runs the rule checks natively in PHP and persists flags to `rating_flags`.
+
+### 7. F18 — Explainable Fairness Engine & What-If Simulator (Sprint 3 — Member 4)
+* **Multi-Factor Fairness Calculator (`App\Services\FairnessCalculator`):** Computes normalized `0–100` member scores using dynamic Course weights (F1) across:
+  1. Verified tasks (F6–F7) including confirmed contribution splits (F9) & handover credits (F10)
+  2. AI-filtered peer evaluations (F16–F17 down-weighted via `RatingFlag::combinedMultiplier`)
+  3. Approved time logs & bounded plausibility deductions (F12)
+  4. Valid non-tampered SHA-256 deliverables (F11)
+  5. Verified meeting attendance percentages (F13)
+* **Interactive What-If Simulator & Chart.js Analytics (`FairnessController`, `/fairness`):** Adjust the 5 formula weights live with instant visual & server-side previews **without mutating stored `fairness_scores` or course settings**; instructors can explicitly save new weights with audit logging.
 
 ---
 
@@ -85,23 +91,27 @@ A confidential peer evaluation system enabling team members to evaluate each oth
 │   │       ├── TaskController.php     # Feature 6: Weighted Task Board & Rule Enforcement
 │   │       ├── EvidenceController.php # Feature 11: Evidence Vault & Cryptographic Verification
 │   │       ├── AnalyticsController.php # Features 14 & 15: Contribution and rush reports
+│   │       ├── FairnessController.php # Feature 18: Fairness Breakdown & What-If Simulator (Member 4)
 │   │       └── PeerRatingController.php # Feature 16 & 17: Peer Evaluations & Integrity Flags (Member 4)
 │   ├── Services/
 │   │   ├── ContributionAnalyticsService.php # Features 14 & 15: Metric and milestone calculations
+│   │   ├── FairnessCalculator.php # Feature 18: Multi-factor fairness scoring engine (Member 4)
 │   │   └── RatingIntegrityService.php # Feature 17: FastAPI HTTP client + PHP rule fallback
 │   ├── Models/
 │   │   ├── User.php                   # Authenticatable User model & relationships
 │   │   ├── Team.php                   # Team model with members, leader, course
 │   │   ├── Course.php                 # Course model
 │   │   ├── TeamMember.php             # Team member pivot model
-│   │   ├── Task.php                   # Weighted Task model with F6 status transition logic
+│   │   ├── Task.php                   # Weighted Task model with F6/F9/F10 allocation logic
 │   │   ├── EvidenceFile.php           # Evidence file model with SHA-256 hashing
+│   │   ├── FairnessScore.php          # Feature 18: Stored explainable fairness snapshots
 │   │   ├── PeerRound.php              # Feature 16: Peer evaluation round model
 │   │   ├── PeerRating.php             # Feature 16: Peer rating matrix model
 │   │   └── RatingFlag.php             # Feature 17: Integrity flags & down-weight multipliers
-├── ai_service/                        # Python FastAPI microservice for F17 rating checks
+├── ai_service/                        # Python FastAPI + ML microservice for F17 rating checks
 │   ├── main.py                        # /health and /check-ratings FastAPI endpoints
-│   └── requirements.txt               # FastAPI, Uvicorn, Pandas, NumPy
+│   ├── integrity_ml.py                # Scikit-learn IsolationForest detector + synthetic trainer
+│   └── requirements.txt               # FastAPI, Uvicorn, Pandas, NumPy, Scikit-learn
 │   └── Providers/
 │       └── AppServiceProvider.php     # Application service provider
 ├── bootstrap/
