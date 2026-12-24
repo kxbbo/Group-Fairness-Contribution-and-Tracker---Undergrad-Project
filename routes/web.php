@@ -5,6 +5,7 @@ use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\ContributionSplitController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\FairnessController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\PeerRatingController;
 use App\Http\Controllers\TaskController;
@@ -144,6 +145,15 @@ Route::prefix('evaluations')->name('evaluations.')->group(function () {
     Route::get('/{roundId}/receipt', [PeerRatingController::class, 'show'])->whereNumber('roundId')->name('show');
     Route::post('/{roundId}/status', [PeerRatingController::class, 'toggleStatus'])->whereNumber('roundId')->name('toggleStatus');
     Route::post('/{roundId}/check-integrity', [PeerRatingController::class, 'checkIntegrity'])->whereNumber('roundId')->name('checkIntegrity');
+});
+
+// Feature 18: Explainable Fairness Score Breakdown & What-If Simulator (Member 4)
+Route::prefix('fairness')->name('fairness.')->group(function () {
+    Route::get('/', [FairnessController::class, 'index'])->name('index');
+    Route::post('/seed-demo', [FairnessController::class, 'seedDemo'])->name('seedDemo');
+    Route::post('/recalculate', [FairnessController::class, 'recalculate'])->name('recalculate');
+    Route::post('/simulate', [FairnessController::class, 'simulate'])->name('simulate');
+    Route::post('/apply-weights', [FairnessController::class, 'applyWeights'])->name('applyWeights');
 });
 
 Route::get('/login', [AuthController::class, 'create'])->name('login');

@@ -78,12 +78,17 @@ class RatingIntegrityService
         $remoteError = null;
         $rawFlags = null;
         $source = 'python_service';
+        $engine = 'python_fastapi_rule_based';
+        $mlModel = null;
 
         $remoteResult = $this->callPythonService($requestBody);
         if ($remoteResult['ok']) {
             $rawFlags = $remoteResult['flags'];
+            $engine = $remoteResult['engine'] ?? 'python_fastapi_rule_based';
+            $mlModel = $remoteResult['ml_model'] ?? null;
         } else {
             $source = 'php_fallback';
+            $engine = 'php_rule_based';
             $remoteError = $remoteResult['error'];
             $rawFlags = $this->runRuleBasedFallback((int) $round->id, $payloadRatings);
         }
@@ -101,10 +106,12 @@ class RatingIntegrityService
             ]);
         }
 
-        $this->logCheck((int) $round->id, $source, count($savedFlags), $actorId, $remoteError);
+        $this->logCheck((int) $round->id, $source, count($savedFlags), $actorId, $remoteError, $engine);
 
         return [
             'source' => $source,
+            'engine' => $engine,
+            'ml_model' => $mlModel,
             'flags_count' => count($savedFlags),
             'flags' => $savedFlags,
             'raters_analyzed' => count($raterIds),
@@ -153,6 +160,8 @@ class RatingIntegrityService
         return [
             'ok' => true,
             'flags' => $decoded['flags'],
+            'engine' => (string) ($decoded['engine'] ?? 'python_fastapi_rule_based'),
+            'ml_model' => $decoded['ml_model'] ?? null,
             'error' => null,
         ];
     }
@@ -458,7 +467,7 @@ class RatingIntegrityService
         return ['ok' => true, 'status' => $status, 'body' => (string) $body, 'error' => null];
     }
 
-    private function logCheck(int $roundId, string $source, int $flagsCount, ?int $actorId, ?string $error = null): void
+    private function logCheck(int $roundId, string $source, int $flagsCount, ?int $actorId, ?string $error = null, ?string $engine = null): void
     {
         try {
             AuditLog::create([
@@ -469,6 +478,7 @@ class RatingIntegrityService
                 'old_values' => null,
                 'new_values' => json_encode([
                     'source' => $source,
+                    'engine' => $engine ?? $source,
                     'flags_count' => $flagsCount,
                     'fallback_triggered' => $source === 'php_fallback',
                     'error' => $error,

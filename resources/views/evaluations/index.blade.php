@@ -10,7 +10,10 @@
             <strong>Feature 16 (Member 4):</strong> Confidential teammate performance evaluations across effort, reliability, communication, and work quality.
         </p>
     </div>
-    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+    <div class="col-md-4 text-md-end mt-3 mt-md-0 d-flex flex-wrap justify-content-md-end align-items-center gap-2">
+        <a href="{{ route('fairness.index') }}" class="btn btn-outline-primary btn-sm">
+            F18: Fairness Breakdown &rarr;
+        </a>
         <span class="badge bg-secondary py-2 px-3">
             Current Actor: <strong>{{ $activeUser->name ?? 'User' }}</strong> ({{ ucfirst($activeUser->role ?? 'student') }})
         </span>
@@ -178,7 +181,7 @@
                                 <strong class="small text-uppercase text-muted">F17: AI Rating Integrity Flags (Instructor Only)</strong>
                                 @if(!empty($item['last_engine']))
                                     <span class="badge bg-{{ $item['last_engine'] === 'python_service' ? 'primary' : ($item['last_engine'] === 'php_fallback' ? 'warning text-dark' : 'secondary') }} ms-2">
-                                        Engine: {{ $item['last_engine'] === 'python_service' ? 'Python FastAPI AI' : ($item['last_engine'] === 'php_fallback' ? 'PHP Rule-Based Fallback' : 'No Ratings Yet') }}
+                                        Engine: {{ $item['last_engine'] === 'python_service' ? 'Python FastAPI + IsolationForest ML' : ($item['last_engine'] === 'php_fallback' ? 'PHP Rule-Based Fallback' : 'No Ratings Yet') }}
                                     </span>
                                 @endif
                             </div>
@@ -221,6 +224,14 @@
                                                 <td>
                                                     <div>{{ $details['reason'] ?? 'Suspicious rating pattern detected.' }}</div>
                                                     <small class="text-muted">Anomaly score: {{ number_format((float)$flag->anomaly_score, 2) }}</small>
+                                                    @if(!empty($details['features']) && is_array($details['features']))
+                                                        <div class="mt-1 d-flex flex-wrap gap-1">
+                                                            <span class="badge bg-light text-dark border">var={{ number_format((float)($details['features']['score_variance'] ?? 0), 2) }}</span>
+                                                            <span class="badge bg-light text-dark border">mean={{ number_format((float)($details['features']['rater_mean'] ?? 0), 2) }}</span>
+                                                            <span class="badge bg-light text-dark border">dev={{ number_format((float)($details['features']['team_mean_deviation'] ?? 0), 2) }}</span>
+                                                            <span class="badge bg-light text-dark border">recip={{ number_format((float)($details['features']['reciprocal_gap'] ?? 0), 2) }}</span>
+                                                        </div>
+                                                    @endif
                                                 </td>
                                                 <td>
                                                     @if($flag->is_reviewed)

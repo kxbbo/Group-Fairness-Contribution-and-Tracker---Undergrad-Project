@@ -1347,6 +1347,7 @@ function fairshare_route(string $name, $params = []): string {
         case 'time-logs.create': return $base . '/time-logs/create';
         case 'time-logs.store': return $base . '/time-logs';
         case 'time-logs.approve': return $base . '/time-logs/' . ($params['timeLog'] ?? $params['id'] ?? $params[0] ?? '') . '/approve';
+
         // F13 Meeting Attendance and Action Items
         case 'meetings.teams': return $base . '/meetings';
         case 'meetings.index': return $base . '/teams/' . ($params['teamId'] ?? $params['team'] ?? $params[0] ?? '') . '/meetings';
@@ -1372,6 +1373,7 @@ function fairshare_route(string $name, $params = []): string {
         case 'courses.store': return $base . '/courses';
         case 'courses.edit': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '') . '/edit';
         case 'courses.update': return $base . '/courses/' . ($params['id'] ?? $params[0] ?? '');
+
         // F5 Team Pulse (Member 1)
         case 'pulse.teams': return $base . '/pulse';
         case 'pulse.show': return $base . '/pulse/' . ($params['id'] ?? $params[0] ?? '');
@@ -1387,6 +1389,15 @@ function fairshare_route(string $name, $params = []): string {
         case 'evaluations.storeRound': return $base . '/evaluations/rounds';
         case 'evaluations.seedDemo': return $base . '/evaluations/seed-demo';
         case 'evaluations.resetDemo': return $base . '/evaluations/reset-demo';
+
+        // F18 Explainable Fairness Score & What-If Simulator (Member 4)
+        case 'fairness.index':
+            $q = isset($params['team_id']) && $params['team_id'] !== '' ? ('?team_id=' . urlencode((string) $params['team_id'])) : '';
+            return $base . '/fairness' . $q;
+        case 'fairness.seedDemo': return $base . '/fairness/seed-demo';
+        case 'fairness.recalculate': return $base . '/fairness/recalculate';
+        case 'fairness.simulate': return $base . '/fairness/simulate';
+        case 'fairness.applyWeights': return $base . '/fairness/apply-weights';
         default: return $base . '/' . $name;
     }
 }
@@ -1737,6 +1748,7 @@ function handleStandaloneRequest(): void {
             $c->approve($timeLog)->send();
             return;
         }
+
         // 6. F13 Meeting Attendance and Action Items
         if ($path === '/meetings' && $method === 'GET') {
             $c = new \App\Http\Controllers\MeetingController();
@@ -1938,6 +1950,42 @@ function handleStandaloneRequest(): void {
             $flagId = (int) $m[1];
             $c = new \App\Http\Controllers\PeerRatingController();
             $c->reviewFlag($flagId)->send();
+            return;
+        }
+
+        // 5b. F18 Explainable Fairness Breakdown & What-If Simulator (Member 4)
+        if ($path === '/fairness' && $method === 'GET') {
+            $c = new \App\Http\Controllers\FairnessController();
+            echo $c->index($request)->render();
+            return;
+        }
+
+        if ($path === '/fairness/seed-demo' && $method === 'POST') {
+            $c = new \App\Http\Controllers\FairnessController();
+            $c->seedDemo($request)->send();
+            return;
+        }
+
+        if ($path === '/fairness/recalculate' && $method === 'POST') {
+            $c = new \App\Http\Controllers\FairnessController();
+            $c->recalculate($request)->send();
+            return;
+        }
+
+        if ($path === '/fairness/simulate' && $method === 'POST') {
+            $c = new \App\Http\Controllers\FairnessController();
+            $res = $c->simulate($request);
+            if ($res instanceof \Illuminate\Http\RedirectResponse) {
+                $res->send();
+            } else {
+                echo $res->render();
+            }
+            return;
+        }
+
+        if ($path === '/fairness/apply-weights' && $method === 'POST') {
+            $c = new \App\Http\Controllers\FairnessController();
+            $c->applyWeights($request)->send();
             return;
         }
 

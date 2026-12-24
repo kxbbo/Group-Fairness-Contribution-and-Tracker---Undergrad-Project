@@ -23,6 +23,9 @@
                 <a class="btn btn-lg btn-primary" href="{{ route('evaluations.index') }}">
                     <strong>F16: Peer Evaluations &rarr;</strong>
                 </a>
+                <a class="btn btn-lg btn-warning" href="{{ route('fairness.index') }}">
+                    <strong>F18: Fairness Breakdown &rarr;</strong>
+                </a>
             </div>
         </div>
         <div class="col-lg-6">
@@ -247,6 +250,25 @@
                         <li><strong>F17:</strong> Python FastAPI rule checks + automatic PHP fallback flag uniform scoring, reciprocal collusion &amp; outliers.</li>
                     </ul>
                     <a href="{{ route('evaluations.index') }}" class="btn btn-outline-primary btn-sm">Open Peer Evaluations &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <span class="badge bg-dark text-white me-2">Sprint 3</span>
+                    <strong>F18: Fairness Engine &amp; Simulator (M4)</strong>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        Explainable weighted fairness calculation with interactive formula simulation:
+                    </p>
+                    <ul class="small">
+                        <li><strong>Multi-Factor:</strong> F6–F10 tasks, F16–F17 AI-filtered peer scores, F12 hours/plausibility, F11 evidence &amp; F13 meetings.</li>
+                        <li><strong>What-If Simulator:</strong> Test weight changes with Chart.js visuals without mutating stored scores.</li>
+                    </ul>
+                    <a href="{{ route('fairness.index') }}" class="btn btn-outline-dark btn-sm">Open Fairness Breakdown &rarr;</a>
                 </div>
             </div>
         </div>

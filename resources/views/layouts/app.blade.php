@@ -103,6 +103,9 @@
                 <li class="nav-item">
                     <a class="nav-link" href="{{ route('evaluations.index') }}" title="F16 &amp; F17: Peer Evaluations">Evaluations</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ route('fairness.index') }}" title="F18: Explainable Fairness Breakdown &amp; Simulator">Fairness</a>
+                </li>
             </ul>
 
             <!-- Active User Switcher for Testing Rules -->
