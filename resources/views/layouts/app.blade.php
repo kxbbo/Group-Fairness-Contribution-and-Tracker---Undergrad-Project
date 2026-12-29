@@ -100,11 +100,16 @@
                         <li><a class="dropdown-item" href="{{ route('rush.teams') }}">F15: Rush Detector</a></li>
                     </ul>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ route('evaluations.index') }}" title="F16 &amp; F17: Peer Evaluations">Evaluations</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ route('fairness.index') }}" title="F18: Explainable Fairness Breakdown &amp; Simulator">Fairness</a>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        Fairness &amp; Grading
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{{ route('evaluations.index') }}">F16–F17: Peer Evaluations &amp; ML</a></li>
+                        <li><a class="dropdown-item" href="{{ route('fairness.index') }}">F18: Fairness Breakdown &amp; Simulator</a></li>
+                        <li><a class="dropdown-item" href="{{ route('concerns.index') }}">F19: Confidential Concerns</a></li>
+                        <li><a class="dropdown-item" href="{{ route('reports.index') }}">F20: Grade Factors &amp; Exports</a></li>
+                    </ul>
                 </li>
             </ul>
 

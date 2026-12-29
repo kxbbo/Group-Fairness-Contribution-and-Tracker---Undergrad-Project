@@ -14,8 +14,6 @@ pip install -r requirements.txt
 uvicorn main:app --host 127.0.0.1 --port 8002
 ```
 
-*(Note: default `.env` in Laravel uses `AI_SERVICE_URL=http://127.0.0.1:8002`; adjust to `8001` or `8002` as needed.)*
-
 Verify health:
 - `GET http://127.0.0.1:8002/health`
 

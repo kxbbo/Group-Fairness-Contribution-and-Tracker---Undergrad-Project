@@ -26,6 +26,12 @@
                 <a class="btn btn-lg btn-warning" href="{{ route('fairness.index') }}">
                     <strong>F18: Fairness Breakdown &rarr;</strong>
                 </a>
+                <a class="btn btn-lg btn-outline-secondary" href="{{ route('concerns.index') }}">
+                    <strong>F19: Concerns</strong>
+                </a>
+                <a class="btn btn-lg btn-outline-primary" href="{{ route('reports.index') }}">
+                    <strong>F20: Grades &amp; Export</strong>
+                </a>
             </div>
         </div>
         <div class="col-lg-6">
@@ -269,6 +275,44 @@
                         <li><strong>What-If Simulator:</strong> Test weight changes with Chart.js visuals without mutating stored scores.</li>
                     </ul>
                     <a href="{{ route('fairness.index') }}" class="btn btn-outline-dark btn-sm">Open Fairness Breakdown &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm border-secondary">
+                <div class="card-header bg-secondary text-white">
+                    <span class="badge bg-light text-dark me-2">Sprint 4</span>
+                    <strong>F19: Confidential Concerns (M4)</strong>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        Private student-to-instructor concern reporting with strict confidentiality:
+                    </p>
+                    <ul class="small">
+                        <li>Visible strictly to the <strong>student author &amp; instructor</strong>.</li>
+                        <li>Status workflow (Pending, Under Review, Resolved, Dismissed).</li>
+                    </ul>
+                    <a href="{{ route('concerns.index') }}" class="btn btn-outline-dark btn-sm">Open Confidential Concerns &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card h-100 shadow-sm border-dark">
+                <div class="card-header bg-dark text-white">
+                    <span class="badge bg-light text-dark me-2">Sprint 4</span>
+                    <strong>F20: Grades &amp; Export (M4)</strong>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">
+                        Suggested grade multipliers with override justification and CSV/PDF reports:
+                    </p>
+                    <ul class="small">
+                        <li>Mandatory written justification for grade factor overrides.</li>
+                        <li>Downloadable CSV &amp; PDF exports matching on-screen totals.</li>
+                    </ul>
+                    <a href="{{ route('reports.index') }}" class="btn btn-outline-dark btn-sm">Grades &amp; Export &rarr;</a>
                 </div>
             </div>
         </div>
