@@ -1190,7 +1190,28 @@ function abort(int $code, string $message = '') {
     exit;
 }
 
-function response() {
+function response($content = null, int $status = 200, array $headers = []) {
+    if ($content !== null) {
+        return new class($content, $status, $headers) {
+            protected string $body;
+            protected int $status;
+            protected array $headers;
+            public function __construct($body, int $status, array $headers) {
+                $this->body = (string) $body;
+                $this->status = $status;
+                $this->headers = $headers;
+            }
+            public function send(): void {
+                http_response_code($this->status);
+                foreach ($this->headers as $k => $v) {
+                    header("{$k}: {$v}");
+                }
+                echo $this->body;
+                exit;
+            }
+        };
+    }
+
     return new class {
         public function download(string $file, string $name, array $headers = []): BinaryFileResponse {
             return new BinaryFileResponse($file, $name, $headers);
@@ -1398,6 +1419,29 @@ function fairshare_route(string $name, $params = []): string {
         case 'fairness.recalculate': return $base . '/fairness/recalculate';
         case 'fairness.simulate': return $base . '/fairness/simulate';
         case 'fairness.applyWeights': return $base . '/fairness/apply-weights';
+
+        // F19 Confidential Concerns & F20 Grade Adjustments / Reports (Member 4)
+        case 'reports.index':
+            $q = isset($params['team_id']) && $params['team_id'] !== '' ? ('?team_id=' . urlencode((string) $params['team_id'])) : '';
+            return $base . '/reports' . $q;
+        case 'reports.generate': return $base . '/reports/generate-grades';
+        case 'reports.updateGrade': return $base . '/reports/grade-suggestions/' . ($params['suggestionId'] ?? $params[0] ?? '');
+        case 'reports.exportCsv':
+            $qs = [];
+            if (isset($params['team_id']) && $params['team_id'] !== '') $qs['team_id'] = $params['team_id'];
+            if (isset($params['user_id']) && $params['user_id'] !== '') $qs['user_id'] = $params['user_id'];
+            return $base . '/reports/export/csv' . (!empty($qs) ? '?' . http_build_query($qs) : '');
+        case 'reports.exportPdf':
+            $qs = [];
+            if (isset($params['team_id']) && $params['team_id'] !== '') $qs['team_id'] = $params['team_id'];
+            if (isset($params['user_id']) && $params['user_id'] !== '') $qs['user_id'] = $params['user_id'];
+            return $base . '/reports/export/pdf' . (!empty($qs) ? '?' . http_build_query($qs) : '');
+        case 'concerns.index':
+            $q = isset($params['status']) && $params['status'] !== '' ? ('?status=' . urlencode((string) $params['status'])) : '';
+            return $base . '/concerns' . $q;
+        case 'concerns.store': return $base . '/concerns';
+        case 'concerns.respond': return $base . '/concerns/' . ($params['concernId'] ?? $params[0] ?? '') . '/respond';
+
         default: return $base . '/' . $name;
     }
 }
@@ -1986,6 +2030,61 @@ function handleStandaloneRequest(): void {
         if ($path === '/fairness/apply-weights' && $method === 'POST') {
             $c = new \App\Http\Controllers\FairnessController();
             $c->applyWeights($request)->send();
+            return;
+        }
+
+        // 5c. F19 Confidential Concerns & F20 Grade Suggestions / Exports (Member 4)
+        if ($path === '/reports' && $method === 'GET') {
+            $c = new \App\Http\Controllers\ReportController();
+            echo $c->index($request)->render();
+            return;
+        }
+
+        if ($path === '/reports/generate-grades' && $method === 'POST') {
+            $c = new \App\Http\Controllers\ReportController();
+            $c->generate($request)->send();
+            return;
+        }
+
+        if (preg_match('#^/reports/grade-suggestions/(\d+)$#', $path, $m) && $method === 'POST') {
+            $c = new \App\Http\Controllers\ReportController();
+            $c->updateGrade($request, (int) $m[1])->send();
+            return;
+        }
+
+        if ($path === '/reports/export/csv' && $method === 'GET') {
+            $c = new \App\Http\Controllers\ReportController();
+            $res = $c->exportCsv($request);
+            if ($res instanceof \Illuminate\Http\RedirectResponse || method_exists($res, 'send')) {
+                $res->send();
+            }
+            return;
+        }
+
+        if ($path === '/reports/export/pdf' && $method === 'GET') {
+            $c = new \App\Http\Controllers\ReportController();
+            $res = $c->exportPdf($request);
+            if ($res instanceof \Illuminate\Http\RedirectResponse || method_exists($res, 'send')) {
+                $res->send();
+            }
+            return;
+        }
+
+        if ($path === '/concerns' && $method === 'GET') {
+            $c = new \App\Http\Controllers\ConcernController();
+            echo $c->index($request)->render();
+            return;
+        }
+
+        if ($path === '/concerns' && $method === 'POST') {
+            $c = new \App\Http\Controllers\ConcernController();
+            $c->store($request)->send();
+            return;
+        }
+
+        if (preg_match('#^/concerns/(\d+)/respond$#', $path, $m) && $method === 'POST') {
+            $c = new \App\Http\Controllers\ConcernController();
+            $c->respond($request, (int) $m[1])->send();
             return;
         }
 

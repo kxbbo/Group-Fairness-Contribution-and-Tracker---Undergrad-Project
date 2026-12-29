@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\ConcernController;
 use App\Http\Controllers\ContributionSplitController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\FairnessController;
 use App\Http\Controllers\MeetingController;
 use App\Http\Controllers\PeerRatingController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskHandoverController;
 use App\Http\Controllers\TaskVerificationController;
@@ -154,6 +156,21 @@ Route::prefix('fairness')->name('fairness.')->group(function () {
     Route::post('/recalculate', [FairnessController::class, 'recalculate'])->name('recalculate');
     Route::post('/simulate', [FairnessController::class, 'simulate'])->name('simulate');
     Route::post('/apply-weights', [FairnessController::class, 'applyWeights'])->name('applyWeights');
+});
+
+// Feature 19: Confidential Student Concerns & Feature 20: Grade-Adjustment Suggestions & Reports (Member 4)
+Route::prefix('reports')->name('reports.')->group(function () {
+    Route::get('/', [ReportController::class, 'index'])->name('index');
+    Route::post('/generate-grades', [ReportController::class, 'generate'])->name('generate');
+    Route::post('/grade-suggestions/{suggestionId}', [ReportController::class, 'updateGrade'])->whereNumber('suggestionId')->name('updateGrade');
+    Route::get('/export/csv', [ReportController::class, 'exportCsv'])->name('exportCsv');
+    Route::get('/export/pdf', [ReportController::class, 'exportPdf'])->name('exportPdf');
+});
+
+Route::prefix('concerns')->name('concerns.')->group(function () {
+    Route::get('/', [ConcernController::class, 'index'])->name('index');
+    Route::post('/', [ConcernController::class, 'store'])->name('store');
+    Route::post('/{concernId}/respond', [ConcernController::class, 'respond'])->whereNumber('concernId')->name('respond');
 });
 
 Route::get('/login', [AuthController::class, 'create'])->name('login');

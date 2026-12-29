@@ -79,6 +79,13 @@ A confidential peer evaluation system enabling team members to evaluate each oth
   5. Verified meeting attendance percentages (F13)
 * **Interactive What-If Simulator & Chart.js Analytics (`FairnessController`, `/fairness`):** Adjust the 5 formula weights live with instant visual & server-side previews **without mutating stored `fairness_scores` or course settings**; instructors can explicitly save new weights with audit logging.
 
+### 8. F19 — Confidential Student Concerns (Sprint 4 — Member 4)
+* **Confidential Student Concerns (`Concern`, `ConcernController`, `/concerns`):** Private issue submission visible strictly to the student author and course instructors/admins, with status updates (`pending`, `under_review`, `resolved`, `dismissed`) and instructor replies.
+
+### 9. F20 — Grade-Adjustment Suggestions & Exports (Sprint 4 — Member 4)
+* **Grade Multipliers & Overrides (`GradeSuggestion`, `GradeSuggestionService`, `/reports`):** Derives suggested factors (`0.70x–1.15x`) from F18 fairness scores; rejects any override missing a written `override_reason` and logs changes to `audit_logs`.
+* **CSV & PDF Exports (`ReportController`, `SimplePdfBuilder`):** Generates downloadable team and individual reports matching exact on-screen breakdown data.
+
 ---
 
 ## Repository Structure (Laravel 12 MVC)
@@ -91,12 +98,16 @@ A confidential peer evaluation system enabling team members to evaluate each oth
 │   │       ├── TaskController.php     # Feature 6: Weighted Task Board & Rule Enforcement
 │   │       ├── EvidenceController.php # Feature 11: Evidence Vault & Cryptographic Verification
 │   │       ├── AnalyticsController.php # Features 14 & 15: Contribution and rush reports
+│   │       ├── ConcernController.php  # Feature 19: Confidential student concerns (Member 4)
 │   │       ├── FairnessController.php # Feature 18: Fairness Breakdown & What-If Simulator (Member 4)
-│   │       └── PeerRatingController.php # Feature 16 & 17: Peer Evaluations & Integrity Flags (Member 4)
+│   │       ├── PeerRatingController.php # Feature 16 & 17: Peer Evaluations & Integrity Flags (Member 4)
+│   │       └── ReportController.php   # Feature 20: Grade adjustments & PDF/CSV reports (Member 4)
 │   ├── Services/
 │   │   ├── ContributionAnalyticsService.php # Features 14 & 15: Metric and milestone calculations
 │   │   ├── FairnessCalculator.php # Feature 18: Multi-factor fairness scoring engine (Member 4)
-│   │   └── RatingIntegrityService.php # Feature 17: FastAPI HTTP client + PHP rule fallback
+│   │   ├── GradeSuggestionService.php # Feature 20: Suggested factors & override validation (Member 4)
+│   │   ├── RatingIntegrityService.php # Feature 17: FastAPI HTTP client + PHP rule fallback
+│   │   └── SimplePdfBuilder.php   # Feature 20: Zero-dependency PDF 1.4 export generator
 │   ├── Models/
 │   │   ├── User.php                   # Authenticatable User model & relationships
 │   │   ├── Team.php                   # Team model with members, leader, course
@@ -105,6 +116,8 @@ A confidential peer evaluation system enabling team members to evaluate each oth
 │   │   ├── Task.php                   # Weighted Task model with F6/F9/F10 allocation logic
 │   │   ├── EvidenceFile.php           # Evidence file model with SHA-256 hashing
 │   │   ├── FairnessScore.php          # Feature 18: Stored explainable fairness snapshots
+│   │   ├── Concern.php                # Feature 19: Confidential student concern model
+│   │   ├── GradeSuggestion.php        # Feature 20: Grade adjustment suggestion & override model
 │   │   ├── PeerRound.php              # Feature 16: Peer evaluation round model
 │   │   ├── PeerRating.php             # Feature 16: Peer rating matrix model
 │   │   └── RatingFlag.php             # Feature 17: Integrity flags & down-weight multipliers
@@ -148,7 +161,10 @@ A confidential peer evaluation system enabling team members to evaluate each oth
 │       │   └── create.blade.php       # File upload form
 │       ├── analytics/                 # F14 Contribution Analytics views
 │       ├── rush/                      # F15 Last-Minute Rush Detector views
-│       └── evaluations/               # F16 Peer Evaluation views (Member 4)
+│       ├── fairness/                  # F18 Fairness Breakdown & What-If Simulator views
+│       ├── reports/                   # F20 Grade Adjustments & Export views
+│       ├── concerns/                  # F19 Confidential Student Concerns views
+│       └── evaluations/               # F16 & F17 Peer Evaluation & ML views (Member 4)
 │           ├── index.blade.php        # Rounds list & completion status
 │           ├── create.blade.php       # 4-Criteria rating matrix form
 │           └── show.blade.php         # Sealed receipt & anonymity confirmation
