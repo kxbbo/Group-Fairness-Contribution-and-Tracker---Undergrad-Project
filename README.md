@@ -196,7 +196,7 @@ A confidential peer evaluation system enabling team members to evaluate each oth
    ```bash
    cp .env.example .env
    ```
-2. Verify MySQL settings in `.env`:
+2. Verify MySQL and AI microservice settings in `.env`:
    ```env
    DB_CONNECTION=mysql
    DB_HOST=127.0.0.1
@@ -204,14 +204,30 @@ A confidential peer evaluation system enabling team members to evaluate each oth
    DB_DATABASE=fairshare_db
    DB_USERNAME=root
    DB_PASSWORD=
+
+   AI_SERVICE_URL=http://127.0.0.1:8002
    ```
 
-### 3. Install Dependencies & Run
-```bash
-composer install
-php artisan serve
-```
-Open your browser at `http://localhost:8000`.
+### 3. Run Python AI Service (Uvicorn) & Laravel on Localhost
+
+1. **Terminal 1 — Start Python FastAPI + Scikit-learn ML Service (F17):**
+   ```bash
+   cd ai_service
+   pip install -r requirements.txt
+   uvicorn main:app --host 127.0.0.1 --port 8002
+   ```
+   Verify it is running at `http://127.0.0.1:8002/health` *(if left offline, Laravel seamlessly uses its native PHP rule-based fallback)*.
+
+2. **Terminal 2 — Install PHP Dependencies & Start Laravel:**
+   *(Ensure MySQL is running on port `3306`, e.g., via XAMPP Control Panel.)*
+   ```bash
+   composer install
+   php artisan key:generate
+   php artisan serve --host=127.0.0.1 --port=8080
+   ```
+   *(You can omit `--port=8080` to run on Laravel's default `http://127.0.0.1:8000`.)*
+
+3. Open **`http://127.0.0.1:8080`** in your browser.
 
 ---
 
